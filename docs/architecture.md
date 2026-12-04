@@ -4,6 +4,12 @@ Ploos Edge is a single-appliance platform. LAN clients reach applications throug
 
 The design separates versioned deployment artifacts from customer-owned state. Operators decide where their data, backups and exports reside. Normal startup, application access, local authentication and recovery must work while the WAN is unavailable. Deployment artifacts and any required trust material must be available locally for offline provisioning and recovery.
 
+## Module lifecycle
+
+The local registry describes available bundles. A separate lifecycle inventory records installed pins, desired and observed state, and unresolved operations. The planner combines those inputs with an explicit site capacity and reference inventory to produce read-only, digest-bound plans. Customer-owned persistent data is preserved by default.
+
+A verified Ploos Deploy adapter will handle bundle changes, recovery evidence and runtime observation. Until it exists, the lifecycle CLI can inspect state and produce blocked drafts. See the [module lifecycle design](module-lifecycle.md).
+
 ## Ploos AS ecosystem
 
 These are intended integration boundaries. Interfaces and product capabilities will be confirmed before implementation.

@@ -4,6 +4,8 @@
 
 ### Added
 
+- Module Lifecycle v0.1 with a local inventory, deterministic operation plans and interrupted-operation detection.
+- Lifecycle CLI, Ploos Deploy adapter contract, and fake-adapter tests covering verification, data preservation and failure recovery.
 - Local Module Registry v0.1 with deterministic discovery, manifest checksums, compatibility resolution and JSON export.
 - Registry queries in the Go CLI and an offline reference catalog of illustrative modules.
 - Module Specification v0.1 with a strict YAML manifest, JSON Schema, and Go validator.

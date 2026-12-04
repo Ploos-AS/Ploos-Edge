@@ -1,0 +1,12 @@
+{
+  "architecture": "linux/amd64",
+  "platformVersion": "0.1.0",
+  "capacity": {"cpuMillis": 4000, "memoryMiB": 8192, "storageMiB": 40960},
+  "bindings": {
+    "demo.app": {
+      "configurationReferences": {"DEFAULT_LOCALE": "config:operator-locale"},
+      "secretReferences": {"SESSION_SECRET": "secret:app-session-key"}
+    }
+  },
+  "reservedRoutes": []
+}
