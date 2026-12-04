@@ -17,6 +17,11 @@ const usage = `Usage: ploos-edge-module validate MANIFEST.yaml [MANIFEST.yaml ..
        ploos-edge-module resolve --dir DIR --arch ARCH --platform VERSION ID [VERSION]
        ploos-edge-module validate-registry --dir DIR
        ploos-edge-module export --dir DIR
+       ploos-edge-module list-installed [--state-dir DIR]
+       ploos-edge-module inspect-state [--state-dir DIR] ID
+       ploos-edge-module validate-state [--state-dir DIR]
+       ploos-edge-module export-state [--state-dir DIR]
+       ploos-edge-module plan --dir DIR --site FILE [--state-dir DIR] [--json] OPERATION ID [VERSION]
 
 Repeat --dir to combine multiple local registry directories.`
 
@@ -33,7 +38,11 @@ func run(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stderr, usage)
 		return 2
 	}
-	if args[0] != "validate" {
+	switch args[0] {
+	case "list-installed", "inspect-state", "validate-state", "export-state", "plan":
+		return runLifecycle(args, stdout, stderr)
+	case "validate":
+	default:
 		return runRegistry(args, stdout, stderr)
 	}
 	if len(args) < 2 {

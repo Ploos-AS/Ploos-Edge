@@ -15,6 +15,19 @@ var errResolutionLimit = errors.New("dependency resolution exceeded the search l
 // Resolve finds a compatible release and its dependency closure. Entries are
 // in dependency-first order. An empty version permits trying older releases.
 func (r *Registry) Resolve(id, version string, target Target) ([]*Entry, error) {
+	return r.resolve(id, version, target, nil)
+}
+
+// ResolveInstalled limits dependencies to the supplied installed versions. The
+// root is selected as usual. No dependency is implicitly installed or upgraded.
+func (r *Registry) ResolveInstalled(id, version string, target Target, installed map[string]string) ([]*Entry, error) {
+	if installed == nil {
+		installed = map[string]string{}
+	}
+	return r.resolve(id, version, target, installed)
+}
+
+func (r *Registry) resolve(id, version string, target Target, fixed map[string]string) ([]*Entry, error) {
 	var candidates []*Entry
 	if version != "" {
 		entry, err := r.Find(id, version)
@@ -29,7 +42,7 @@ func (r *Registry) Resolve(id, version string, target Target) ([]*Entry, error) 
 			return nil, err
 		}
 	}
-	resolver := solver{registry: r, target: target, releasesOnly: true}
+	resolver := solver{registry: r, target: target, releasesOnly: true, fixed: fixed}
 	var firstFailure, firstUnavailable error
 	for _, entry := range candidates {
 		if !entry.Installable {
@@ -86,6 +99,7 @@ type solver struct {
 	registry     *Registry
 	target       Target
 	releasesOnly bool
+	fixed        map[string]string
 	attempts     int
 }
 
@@ -123,7 +137,7 @@ func (s *solver) search(root string, selected map[string]*Entry) ([]*Entry, erro
 	minimum := pending[id]
 	var firstFailure error
 	for _, candidate := range s.registry.byID[id] {
-		if compareVersion(candidate.Version, minimum) < 0 || (s.releasesOnly && !candidate.Installable) ||
+		if (s.fixed != nil && s.fixed[id] != candidate.Version) || compareVersion(candidate.Version, minimum) < 0 || (s.releasesOnly && !candidate.Installable) ||
 			candidate.Compatibility(s.target) != nil {
 			continue
 		}
@@ -147,6 +161,9 @@ func (s *solver) search(root string, selected map[string]*Entry) ([]*Entry, erro
 	}
 	if firstFailure != nil {
 		return nil, firstFailure
+	}
+	if s.fixed != nil {
+		return nil, fmt.Errorf("dependency %s requires an eligible installed version >= %s for %s", id, minimum, s.target.Architecture)
 	}
 	return nil, fmt.Errorf("no eligible version of %s >= %s for %s", id, minimum, s.target.Architecture)
 }

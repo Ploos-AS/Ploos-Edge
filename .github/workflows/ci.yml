@@ -34,6 +34,7 @@ jobs:
             docs/module-authoring.md
             docs/module-cli.md
             docs/module-registry.md
+            docs/module-lifecycle.md
             examples/modules/README.md
             go.mod
             go.sum
@@ -129,7 +130,7 @@ jobs:
       - name: Test manifest validator
         run: |
           go vet -mod=readonly ./...
-          go test -mod=readonly ./...
+          go test -mod=readonly -race ./...
       - name: Validate illustrative manifests
         run: go run -mod=readonly ./cmd/ploos-edge-module validate examples/modules/*.yaml
       - name: Validate and export the reference registry
@@ -139,3 +140,15 @@ jobs:
           "$RUNNER_TEMP/ploos-edge-module" export --dir examples/modules > "$RUNNER_TEMP/registry.json"
           "$RUNNER_TEMP/ploos-edge-module" export --dir examples/modules > "$RUNNER_TEMP/registry-repeat.json"
           cmp "$RUNNER_TEMP/registry.json" "$RUNNER_TEMP/registry-repeat.json"
+      - name: Check lifecycle CLI and blocked planning
+        run: |
+          cli="$RUNNER_TEMP/ploos-edge-module"
+          state_dir=$(mktemp -d)
+          "$cli" validate-state --state-dir "$state_dir"
+          status=0
+          "$cli" plan --dir internal/lifecycle/testdata/catalog \
+            --site internal/lifecycle/testdata/site.json --state-dir "$state_dir" \
+            --json install demo.library > "$RUNNER_TEMP/lifecycle-plan.json" || status=$?
+          test "$status" -eq 1
+          jq -e '.persistentData.policy == "preserve" and (.blockers | length == 1)' "$RUNNER_TEMP/lifecycle-plan.json"
+          test ! -e "$state_dir/modules-state.json"

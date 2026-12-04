@@ -1,0 +1,23 @@
+{
+  "schemaVersion": "0.1",
+  "revision": 2,
+  "modules": {
+    "demo.library": {
+      "id": "demo.library",
+      "installedVersion": "1.2.0",
+      "manifestSha256": "a2588739a2bfdc538de5537c53684cedd98551d66516f30eb3617721477804ba",
+      "installedAt": "2026-01-01T00:00:00Z",
+      "desiredState": "installed",
+      "observedState": "installed",
+      "configurationReferences": {},
+      "secretReferences": {},
+      "persistentDataReferences": [],
+      "lastSuccessfulOperation": {
+        "operation": "install",
+        "planId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "at": "2026-01-01T00:00:00Z"
+      }
+    }
+  },
+  "retainedData": {}
+}

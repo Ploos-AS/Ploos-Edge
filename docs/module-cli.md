@@ -54,3 +54,29 @@ Use the reference catalog from the repository root.
 ```
 
 A compatible illustrative declaration still reports `installable=false`. The `resolve` command requires release declarations for the requested module and its dependencies.
+
+## Lifecycle commands
+
+Store queries read the Linux inventory directory. Planning also takes the repeatable registry `--dir` flag and a site input file.
+
+| Command | Purpose |
+| --- | --- |
+| `list-installed [--state-dir DIR]` | List module versions with both desired and observed state. |
+| `inspect-state [--state-dir DIR] ID` | Inspect a single installed module as JSON. |
+| `validate-state [--state-dir DIR]` | Check inventory structure and report interrupted operations. |
+| `export-state [--state-dir DIR]` | Write the complete inventory and journal as JSON. |
+| `plan --dir DIR --site FILE [--state-dir DIR] [--json] OPERATION ID [VERSION]` | Print a read-only operation plan. |
+
+Use `install`, `enable`, `disable`, `upgrade` or `remove` for `OPERATION`. Install accepts an optional exact version. Upgrade requires one. The default state directory is `/var/lib/ploos-edge`. A blocked draft is printed to stdout and returns exit 1. Invalid transitions or preflight failures return exit 1 with a diagnostic. A no-op returns exit 0.
+
+The following command previews enablement from the local release fixture. It reports an artifact-verification blocker and leaves the fixture untouched.
+
+```sh
+state_dir=$(mktemp -d)
+install -m 0600 internal/lifecycle/testdata/valid-state/modules-state.json "$state_dir/modules-state.json"
+/tmp/ploos-edge-module plan --dir internal/lifecycle/testdata/catalog \
+  --state-dir "$state_dir" \
+  --site internal/lifecycle/testdata/site.json --json enable demo.library
+```
+
+See [Module Lifecycle v0.1](module-lifecycle.md) for transition rules, state recovery and the Ploos Deploy boundary.

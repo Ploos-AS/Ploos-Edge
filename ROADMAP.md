@@ -11,6 +11,8 @@
 - Define local administration, Caddy routing and the Ploos Deploy integration.
 - Publish the [module manifest contract](docs/module-system.md) and read-only validator.
 - Publish the [local module registry](docs/module-registry.md) and reference catalog.
+- Publish [module lifecycle planning](docs/module-lifecycle.md) and the local inventory.
+- Implement and validate the real Ploos Deploy adapter before enabling module deployment execution.
 - Demonstrate offline provisioning, upgrades and recovery from versioned artifacts.
 - Establish English and Norwegian localization conventions and validate both in operator workflows.
 
