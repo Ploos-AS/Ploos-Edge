@@ -1,2 +1,27 @@
-# Ploos-Edge
-Ploos-Edge
+# Ploos Edge
+
+Ploos Edge is an open-source, local-first application appliance platform from Ploos AS for small businesses and organizations. It is designed to run modular applications on customer-controlled hardware, with customer-owned data and routine operation independent of internet access.
+
+The project is in the design stage. This repository contains the platform design and documentation checks. Ploos Awareness is the first planned reference module.
+
+## Platform
+
+- Debian 13 host with Docker Compose for single-appliance deployments.
+- Alpine-based containers where practical and Caddy for reverse proxying.
+- Intel N150, 16 GB RAM, 1 TB NVMe and Ethernet as the reference configuration. The architecture is hardware-independent.
+- Ploos Deploy integration for reproducible deployments and Go for future native components.
+- Secure defaults, local administration and opt-in remote management.
+- Norwegian and English localization for operator and application interfaces.
+
+## Documentation
+
+- [Architecture and Ploos ecosystem](docs/architecture.md)
+- [Reference hardware](docs/hardware.md)
+- [Module system and categories](docs/module-system.md)
+- [Deployment design](docs/deployment.md)
+- [Security architecture](docs/security.md)
+- [Backup and recovery](docs/backup-and-recovery.md)
+- [Roadmap](ROADMAP.md) and [changelog](CHANGELOG.md)
+- [Contributing](CONTRIBUTING.md) and [security reporting](SECURITY.md)
+
+The platform is released under the [MIT License](LICENSE).

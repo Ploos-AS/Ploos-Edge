@@ -1,0 +1,50 @@
+name: Documentation CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  documentation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Check repository structure
+        shell: bash
+        run: |
+          required_files=(
+            README.md
+            LICENSE
+            SECURITY.md
+            CONTRIBUTING.md
+            CHANGELOG.md
+            ROADMAP.md
+            .gitignore
+            docs/architecture.md
+            docs/hardware.md
+            docs/security.md
+            docs/module-system.md
+            docs/deployment.md
+            docs/backup-and-recovery.md
+            docs/adr/0001-local-first-architecture.md
+            docs/adr/0002-container-runtime.md
+            docs/adr/0003-optional-cloud-management.md
+            .github/workflows/ci.yml
+          )
+          status=0
+          for file in "${required_files[@]}"; do
+            if [[ ! -f "$file" || ! -s "$file" || -L "$file" ]]; then
+              printf 'Expected a nonempty regular file at %s\n' "$file" >&2
+              status=1
+            fi
+          done
+          exit "$status"
+      - name: Lint Markdown
+        run: npx --yes markdownlint-cli@0.45.0 --disable MD013 -- '**/*.md'
