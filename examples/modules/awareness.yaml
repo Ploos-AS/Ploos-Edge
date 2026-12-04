@@ -1,0 +1,80 @@
+# Illustrative and non-installable. Image digests and bundle paths are placeholders.
+schemaVersion: "0.1"
+id: ploos.awareness
+version: 0.1.0
+status: illustrative
+category: awareness
+metadata:
+  en:
+    name: Ploos Awareness
+    description: Local security awareness training.
+  nb:
+    name: Ploos Awareness
+    description: Lokal opplæring i sikkerhetsbevissthet.
+publisher: Ploos AS
+license: MIT
+architectures:
+  - linux/amd64
+minimumPlatformVersion: 0.1.0
+resources:
+  cpuMillis: 500
+  memoryMiB: 512
+  storageMiB: 2048
+dependencies: []
+conflicts: []
+images:
+  - service: app
+    reference: registry.example.invalid/ploos/awareness:0.1.0@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+composeFiles:
+  - compose.yaml
+configuration:
+  - id: DEFAULT_LOCALE
+    type: string
+    required: false
+    description: Default locale for the module interface.
+secrets:
+  - id: SESSION_SECRET
+    required: true
+    description: Operator-provided session signing material.
+persistentData:
+  - id: app-state
+    service: app
+    path: app/state
+backup:
+  strategy: stopped-filesystem
+  data: [app-state]
+  restoreDocument: recovery
+healthChecks:
+  - service: app
+    type: http
+    port: 8080
+    path: /health
+    intervalSeconds: 30
+    timeoutSeconds: 5
+routes:
+  - id: web
+    host: awareness
+    pathPrefix: /
+    service: app
+    port: 8080
+networkAccess:
+  egress: []
+homepage:
+  route: web
+  metadata:
+    en:
+      name: Ploos Awareness
+      description: Local security awareness training.
+    nb:
+      name: Ploos Awareness
+      description: Lokal opplæring i sikkerhetsbevissthet.
+documentation:
+  - id: overview
+    path: docs/operator-guide.md
+    language: en
+  - id: overview-nb
+    path: docs/brukerveiledning.md
+    language: nb
+  - id: recovery
+    path: docs/recovery.md
+    language: en
