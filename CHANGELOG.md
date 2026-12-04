@@ -4,6 +4,7 @@
 
 ### Added
 
+- First reference application integration for Ploos Awareness with pinned upstream artifacts, shared Edge ingress, profile export and isolated smoke tests.
 - Module Lifecycle v0.1 with a local inventory, deterministic operation plans and interrupted-operation detection.
 - Lifecycle CLI, Ploos Deploy adapter contract, and fake-adapter tests covering verification, data preservation and failure recovery.
 - Local Module Registry v0.1 with deterministic discovery, manifest checksums, compatibility resolution and JSON export.

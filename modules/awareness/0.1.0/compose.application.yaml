@@ -1,0 +1,32 @@
+# Merge with the pinned Ploos Awareness upstream/compose.yaml first.
+services:
+  glance:
+    image: docker.io/glanceapp/glance:v0.8.8@sha256:4d7445bc7971836858ffddee5d7501f1efbabb6e694a45b1dde1a789bb1943bb
+    pull_policy: never
+    environment:
+      FRESHRSS_URL: ${AWARENESS_FRESHRSS_URL:?Set the HTTPS FreshRSS URL}
+    networks: !override [frontend, observations]
+  freshrss:
+    pull_policy: never
+    networks: !override [frontend, observations]
+    volumes: !override
+      - type: bind
+        source: ${AWARENESS_DATA_DIR:?Set the module data directory}/freshrss/data
+        target: /var/www/FreshRSS/data
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${AWARENESS_DATA_DIR:?Set the module data directory}/freshrss/extensions
+        target: /var/www/FreshRSS/extensions
+        bind:
+          create_host_path: false
+  rss-bridge:
+    pull_policy: never
+  rsshub:
+    pull_policy: never
+  redis:
+    pull_policy: never
+networks:
+  frontend: !override
+    external: true
+    name: ${AWARENESS_PROXY_NETWORK:?Set the Edge-owned internal frontend network}

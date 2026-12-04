@@ -1,0 +1,7 @@
+- Ploos Awareness:
+    - Awareness dashboard:
+        href: "{{HOMEPAGE_VAR_AWARENESS_URL}}"
+        description: Local situational awareness
+    - FreshRSS:
+        href: "{{HOMEPAGE_VAR_AWARENESS_FRESHRSS_URL}}"
+        description: Feed subscriptions and administration

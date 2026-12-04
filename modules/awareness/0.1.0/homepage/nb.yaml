@@ -1,0 +1,7 @@
+- Ploos Awareness:
+    - Situasjonsoversikt:
+        href: "{{HOMEPAGE_VAR_AWARENESS_URL}}"
+        description: Lokal situasjonsoversikt
+    - FreshRSS:
+        href: "{{HOMEPAGE_VAR_AWARENESS_FRESHRSS_URL}}"
+        description: Abonnementer og administrasjon
