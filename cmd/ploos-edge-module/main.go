@@ -1,4 +1,4 @@
-// Command ploos-edge-module validates Ploos Edge module manifests.
+// Command ploos-edge-module validates module manifests and queries local registries.
 package main
 
 import (
@@ -9,7 +9,16 @@ import (
 	"github.com/Ploos-AS/Ploos-Edge/internal/manifest"
 )
 
-const usage = "Usage: ploos-edge-module validate MANIFEST.yaml [MANIFEST.yaml ...]"
+const usage = `Usage: ploos-edge-module validate MANIFEST.yaml [MANIFEST.yaml ...]
+       ploos-edge-module list --dir DIR [--category CATEGORY]
+       ploos-edge-module inspect --dir DIR ID [VERSION]
+       ploos-edge-module versions --dir DIR ID
+       ploos-edge-module check-compatibility --dir DIR --arch ARCH --platform VERSION ID [VERSION]
+       ploos-edge-module resolve --dir DIR --arch ARCH --platform VERSION ID [VERSION]
+       ploos-edge-module validate-registry --dir DIR
+       ploos-edge-module export --dir DIR
+
+Repeat --dir to combine multiple local registry directories.`
 
 func main() {
 	os.Exit(run(os.Args[1:], os.Stdout, os.Stderr))
@@ -20,7 +29,14 @@ func run(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stdout, usage)
 		return 0
 	}
-	if len(args) < 2 || args[0] != "validate" {
+	if len(args) == 0 {
+		fmt.Fprintln(stderr, usage)
+		return 2
+	}
+	if args[0] != "validate" {
+		return runRegistry(args, stdout, stderr)
+	}
+	if len(args) < 2 {
 		fmt.Fprintln(stderr, usage)
 		return 2
 	}

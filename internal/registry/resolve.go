@@ -1,0 +1,197 @@
+package registry
+
+import (
+	"errors"
+	"fmt"
+	"maps"
+	"slices"
+	"strings"
+)
+
+const maxResolutionAttempts = 100_000
+
+var errResolutionLimit = errors.New("dependency resolution exceeded the search limit")
+
+// Resolve finds a compatible release and its dependency closure. Entries are
+// in dependency-first order. An empty version permits trying older releases.
+func (r *Registry) Resolve(id, version string, target Target) ([]*Entry, error) {
+	var candidates []*Entry
+	if version != "" {
+		entry, err := r.Find(id, version)
+		if err != nil {
+			return nil, err
+		}
+		candidates = []*Entry{entry}
+	} else {
+		var err error
+		candidates, err = r.Versions(id)
+		if err != nil {
+			return nil, err
+		}
+	}
+	resolver := solver{registry: r, target: target, releasesOnly: true}
+	var firstFailure, firstUnavailable error
+	for _, entry := range candidates {
+		if !entry.Installable {
+			if firstUnavailable == nil {
+				firstUnavailable = fmt.Errorf("%s is illustrative and non-installable", entry.ref())
+			}
+			continue
+		}
+		if err := entry.Compatibility(target); err != nil {
+			if firstUnavailable == nil {
+				firstUnavailable = err
+			}
+			continue
+		}
+		plan, err := resolver.plan(entry)
+		if err == nil {
+			return plan, nil
+		}
+		if errors.Is(err, errResolutionLimit) {
+			return nil, err
+		}
+		if firstFailure == nil {
+			firstFailure = fmt.Errorf("%s: %w", entry.ref(), err)
+		}
+	}
+	if firstFailure != nil {
+		return nil, firstFailure
+	}
+	return nil, firstUnavailable
+}
+
+// Validate checks that every version has a resolvable dependency closure for
+// every architecture it declares. Architecture is fixed and platform version
+// is unbounded because no deployment target has been selected yet.
+func (r *Registry) Validate() error {
+	var problems []error
+	for _, entry := range r.entries {
+		architectures := slices.Clone(entry.architectures)
+		slices.Sort(architectures)
+		for _, architecture := range architectures {
+			resolver := solver{
+				registry: r, target: Target{Architecture: architecture},
+				releasesOnly: entry.Installable,
+			}
+			if _, err := resolver.plan(entry); err != nil {
+				problems = append(problems, fmt.Errorf("%s (%s): %w", entry.ref(), architecture, err))
+			}
+		}
+	}
+	return errors.Join(problems...)
+}
+
+type solver struct {
+	registry     *Registry
+	target       Target
+	releasesOnly bool
+	attempts     int
+}
+
+func (s *solver) plan(root *Entry) ([]*Entry, error) {
+	return s.search(root.ID, map[string]*Entry{root.ID: root})
+}
+
+func (s *solver) search(root string, selected map[string]*Entry) ([]*Entry, error) {
+	s.attempts++
+	if s.attempts > maxResolutionAttempts {
+		return nil, errResolutionLimit
+	}
+
+	ids := slices.Sorted(maps.Keys(selected))
+	pending := map[string]string{}
+	for _, id := range ids {
+		for _, requirement := range selected[id].dependencies {
+			if entry, ok := selected[requirement.ID]; ok {
+				if compareVersion(entry.Version, requirement.MinimumVersion) < 0 {
+					return nil, fmt.Errorf("%s requires %s >= %s, but selected %s", selected[id].ref(),
+						requirement.ID, requirement.MinimumVersion, entry.Version)
+				}
+				continue
+			}
+			if minimum := pending[requirement.ID]; minimum == "" || compareVersion(requirement.MinimumVersion, minimum) > 0 {
+				pending[requirement.ID] = requirement.MinimumVersion
+			}
+		}
+	}
+	if len(pending) == 0 {
+		return orderedPlan(root, selected)
+	}
+
+	id := slices.Sorted(maps.Keys(pending))[0]
+	minimum := pending[id]
+	var firstFailure error
+	for _, candidate := range s.registry.byID[id] {
+		if compareVersion(candidate.Version, minimum) < 0 || (s.releasesOnly && !candidate.Installable) ||
+			candidate.Compatibility(s.target) != nil {
+			continue
+		}
+
+		err := conflict(candidate, ids, selected)
+		if err == nil {
+			selected[id] = candidate
+			var plan []*Entry
+			plan, err = s.search(root, selected)
+			delete(selected, id)
+			if err == nil {
+				return plan, nil
+			}
+			if errors.Is(err, errResolutionLimit) {
+				return nil, err
+			}
+		}
+		if firstFailure == nil {
+			firstFailure = err
+		}
+	}
+	if firstFailure != nil {
+		return nil, firstFailure
+	}
+	return nil, fmt.Errorf("no eligible version of %s >= %s for %s", id, minimum, s.target.Architecture)
+}
+
+func conflict(candidate *Entry, ids []string, selected map[string]*Entry) error {
+	for _, id := range ids {
+		other := selected[id]
+		if slices.Contains(candidate.conflicts, id) || slices.Contains(other.conflicts, candidate.ID) {
+			return fmt.Errorf("conflict between %s and %s", candidate.ref(), other.ref())
+		}
+	}
+	return nil
+}
+
+func orderedPlan(root string, selected map[string]*Entry) ([]*Entry, error) {
+	var plan []*Entry
+	var stack []string
+	active, done := map[string]int{}, map[string]bool{}
+	var visit func(string) error
+	visit = func(id string) error {
+		if start, ok := active[id]; ok {
+			cycle := append(slices.Clone(stack[start:]), id)
+			return fmt.Errorf("dependency cycle: %s", strings.Join(cycle, " -> "))
+		}
+		if done[id] {
+			return nil
+		}
+		entry := selected[id]
+		active[id] = len(stack)
+		stack = append(stack, id)
+		children := slices.Clone(entry.dependencies)
+		slices.SortFunc(children, func(a, b dependency) int { return strings.Compare(a.ID, b.ID) })
+		for _, child := range children {
+			if err := visit(child.ID); err != nil {
+				return err
+			}
+		}
+		delete(active, id)
+		stack = stack[:len(stack)-1]
+		done[id] = true
+		plan = append(plan, entry)
+		return nil
+	}
+	if err := visit(root); err != nil {
+		return nil, err
+	}
+	return plan, nil
+}

@@ -1,4 +1,4 @@
-# Manifest validator CLI
+# Module CLI
 
 Build the validator with Go 1.24 or newer.
 
@@ -25,3 +25,32 @@ The binary reads one regular UTF-8 YAML file per argument, up to 256 KiB per fil
 Use the built binary when a script needs to distinguish exit codes. `go run` can return its own status. The schema is embedded. Validation requires no Docker daemon, network, schema downloads, or access to referenced bundle files. Go may download pinned build dependencies when building from source.
 
 The validator checks structure and consistency within each manifest. Credential-shaped text patterns provide an additional guard against common accidental disclosure. Review manifests and scan release artifacts since arbitrary free text can contain secrets that pattern checks cannot identify.
+
+## Local registry commands
+
+Registry commands accept one or more `--dir DIR` options before positional arguments. The [registry specification](module-registry.md) describes discovery, ordering, resolution and eligibility.
+
+| Command | Purpose |
+| --- | --- |
+| `list --dir DIR [--category CATEGORY]` | Newest matching version per module ID. |
+| `inspect --dir DIR ID [VERSION]` | Complete manifest and registry metadata as JSON. Omit the version for the newest record. |
+| `versions --dir DIR ID` | All versions of a module in descending SemVer order. |
+| `check-compatibility --dir DIR --arch ARCH --platform PLATFORM ID [VERSION]` | Check one exact or newest version against the target. |
+| `resolve --dir DIR --arch ARCH --platform PLATFORM ID [VERSION]` | Produce a dependency-first plan of eligible releases. |
+| `validate-registry --dir DIR` | Check all manifests and every version's dependency graph. |
+| `export --dir DIR` | Export all versions and their checksums as JSON. |
+
+Listing and resolution print tab-separated module IDs, versions, categories, statuses and installable flags. A query error, incompatibility or unsatisfiable plan returns exit code 1. Invalid options or missing arguments return exit code 2.
+
+Use the reference catalog from the repository root.
+
+```sh
+/tmp/ploos-edge-module list --dir examples/modules --category awareness
+/tmp/ploos-edge-module inspect --dir examples/modules ploos.knowledge 0.1.0
+/tmp/ploos-edge-module versions --dir examples/modules ploos.signage
+/tmp/ploos-edge-module check-compatibility --dir examples/modules --arch linux/amd64 --platform 0.1.0 ploos.awareness
+/tmp/ploos-edge-module validate-registry --dir examples/modules
+/tmp/ploos-edge-module export --dir examples/modules
+```
+
+A compatible illustrative declaration still reports `installable=false`. The `resolve` command requires release declarations for the requested module and its dependencies.

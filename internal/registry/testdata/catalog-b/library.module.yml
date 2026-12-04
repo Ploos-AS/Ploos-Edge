@@ -1,0 +1,22 @@
+schemaVersion: "0.1"
+id: demo.library
+version: 1.10.0
+status: release
+category: knowledge
+metadata:
+  en: {name: Sample, description: A local test module.}
+  nb: {name: Eksempel, description: En lokal testmodul.}
+publisher: Test publisher
+license: MIT
+architectures: [linux/amd64]
+minimumPlatformVersion: 2.0.0
+resources: {cpuMillis: 50, memoryMiB: 64, storageMiB: 0}
+images:
+  - service: worker
+    reference: docker.io/example/worker@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+composeFiles: [compose.yaml]
+persistentData: []
+backup: {strategy: none, data: []}
+networkAccess: {egress: []}
+documentation:
+  - {id: overview, path: docs/guide.md, language: en}

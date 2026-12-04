@@ -33,6 +33,8 @@ jobs:
             docs/module-system.md
             docs/module-authoring.md
             docs/module-cli.md
+            docs/module-registry.md
+            examples/modules/README.md
             go.mod
             go.sum
             cmd/ploos-edge-module/main.go
@@ -130,3 +132,10 @@ jobs:
           go test -mod=readonly ./...
       - name: Validate illustrative manifests
         run: go run -mod=readonly ./cmd/ploos-edge-module validate examples/modules/*.yaml
+      - name: Validate and export the reference registry
+        run: |
+          go build -mod=readonly -o "$RUNNER_TEMP/ploos-edge-module" ./cmd/ploos-edge-module
+          "$RUNNER_TEMP/ploos-edge-module" validate-registry --dir examples/modules
+          "$RUNNER_TEMP/ploos-edge-module" export --dir examples/modules > "$RUNNER_TEMP/registry.json"
+          "$RUNNER_TEMP/ploos-edge-module" export --dir examples/modules > "$RUNNER_TEMP/registry-repeat.json"
+          cmp "$RUNNER_TEMP/registry.json" "$RUNNER_TEMP/registry-repeat.json"

@@ -17,7 +17,8 @@ The initial reference platform runs Caddy, Homepage and Uptime Kuma on Debian 13
 
 - [Architecture and Ploos ecosystem](docs/architecture.md)
 - [Reference hardware](docs/hardware.md)
-- [Module Specification v0.1](docs/module-system.md), [authoring guide](docs/module-authoring.md), and [validator CLI](docs/module-cli.md)
+- [Module Specification v0.1](docs/module-system.md), [authoring guide](docs/module-authoring.md), and [module CLI](docs/module-cli.md)
+- [Local module registry](docs/module-registry.md) and [reference catalog](examples/modules)
 - [Deployment design](docs/deployment.md)
 - [Security architecture](docs/security.md)
 - [Backup and recovery](docs/backup-and-recovery.md)
