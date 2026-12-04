@@ -35,6 +35,9 @@ jobs:
             docs/module-cli.md
             docs/module-registry.md
             docs/module-lifecycle.md
+            docs/awareness.md
+            modules/awareness/0.1.0/module.yaml
+            modules/awareness/0.1.0/artifacts.sha256
             examples/modules/README.md
             go.mod
             go.sum
@@ -152,3 +155,35 @@ jobs:
           test "$status" -eq 1
           jq -e '.persistentData.policy == "preserve" and (.blockers | length == 1)' "$RUNNER_TEMP/lifecycle-plan.json"
           test ! -e "$state_dir/modules-state.json"
+
+  awareness-integration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out Edge
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Check out pinned Awareness source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: Ploos-AS/Ploos-Awareness
+          ref: b784a96b3e9bf0d9a49b70c03132f8f95f1eb901
+          path: awareness-source
+          persist-credentials: false
+      - name: Set up Go
+        uses: actions/setup-go@44694675825211faa026b3c33043df3e48a5fa00
+        with:
+          go-version: "1.26.x"
+          cache: false
+      - name: Verify source and build profile and module CLIs
+        run: |
+          shellcheck -x tests/awareness.sh modules/awareness/0.1.0/export-profile
+          (
+            cd awareness-source
+            sha256sum --check --strict --quiet ../modules/awareness/0.1.0/upstream.sha256
+            go build -mod=readonly -trimpath -o "$RUNNER_TEMP/awareness-pack" ./cmd/awareness-pack
+          )
+          go build -mod=readonly -o "$RUNNER_TEMP/ploos-edge-module" ./cmd/ploos-edge-module
+      - name: Exercise Awareness on the Edge reference stack
+        run: bash tests/awareness.sh awareness-source "$RUNNER_TEMP/awareness-pack" "$RUNNER_TEMP/ploos-edge-module"

@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [[ $# != 3 ]]; then
+    printf 'Usage: export-profile PINNED_AWARENESS_SOURCE AWARENESS_PACK_BINARY PROFILE_ID\n' >&2
+    exit 2
+fi
+bundle=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
+source_dir=$(cd -- "$1" && pwd -P)
+pack_cli=$(realpath -- "$2")
+case "$3" in
+    norway|small-business|it-professional) profile=profiles/starter/$3.yaml ;;
+    *) printf 'Select a bundled deployable profile: norway, small-business or it-professional.\n' >&2; exit 2 ;;
+esac
+cd -- "$source_dir"
+sha256sum --check --strict --quiet "$bundle/upstream.sha256" >&2
+exec "$pack_cli" profile opml "$profile"

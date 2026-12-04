@@ -1,0 +1,66 @@
+schemaVersion: "0.1"
+id: ploos.awareness
+version: 0.1.0
+status: release
+category: awareness
+metadata:
+  en:
+    name: Ploos Awareness
+    description: Local situational awareness with Glance, FreshRSS and private feed generators.
+  nb:
+    name: Ploos Awareness
+    description: Lokal situasjonsoversikt med Glance, FreshRSS og private feedgeneratorer.
+publisher: Ploos AS
+license: MIT
+architectures: [linux/amd64]
+minimumPlatformVersion: 0.1.0
+resources: {cpuMillis: 2000, memoryMiB: 2048, storageMiB: 5120}
+images:
+  - service: glance
+    reference: docker.io/glanceapp/glance:v0.8.8@sha256:4d7445bc7971836858ffddee5d7501f1efbabb6e694a45b1dde1a789bb1943bb
+  - service: freshrss
+    reference: docker.io/freshrss/freshrss:1.31.0-alpine@sha256:2cf8cb46b968cd39f0690938c66c3bf6604404b5125904a35d439c68c006991e
+  - service: rss-bridge
+    reference: docker.io/rssbridge/rss-bridge:2025-08-05@sha256:569f01f3faecd0d34d702e01b34eb0a769f7bedb84caf6dff29821d18b46f971
+  - service: rsshub
+    reference: docker.io/diygod/rsshub:2026-11-30@sha256:edc3d4d1334d7262092cff1962967dce08468cc027cc25b287a44d1559649242
+  - service: redis
+    reference: docker.io/library/redis:8.8.4-alpine@sha256:c027ae0f677dcf73d74038256f5b88c9ba7b11ccbfae97e96a9f091208d36125
+composeFiles:
+  - upstream/compose.yaml
+  - compose.application.yaml
+configuration:
+  - {id: AWARENESS_LOCALE, type: string, required: true}
+  - {id: AWARENESS_TZ, type: string, required: true}
+  - {id: AWARENESS_PROFILE, type: string, required: true}
+  - {id: AWARENESS_PROXY_USER, type: string, required: true}
+  - {id: AWARENESS_FEED_EGRESS, type: boolean, required: true}
+secrets:
+  - {id: AWARENESS_PROXY_HASH, required: true}
+persistentData:
+  - {id: reader-data, service: freshrss, path: freshrss/data}
+  - {id: reader-extensions, service: freshrss, path: freshrss/extensions}
+backup:
+  strategy: stopped-filesystem
+  data: [reader-data, reader-extensions]
+  restoreDocument: operations
+healthChecks:
+  - {service: glance, type: http, port: 8080, path: /, intervalSeconds: 30, timeoutSeconds: 5}
+  - {service: freshrss, type: http, port: 80, path: /, intervalSeconds: 30, timeoutSeconds: 5}
+  - {service: rss-bridge, type: http, port: 80, path: /, intervalSeconds: 30, timeoutSeconds: 5}
+  - {service: rsshub, type: http, port: 1200, path: /, intervalSeconds: 30, timeoutSeconds: 5}
+  - {service: redis, type: tcp, port: 6379, intervalSeconds: 30, timeoutSeconds: 5}
+routes:
+  - {id: dashboard, host: awareness, pathPrefix: /, service: glance, port: 8080}
+  - {id: reader, host: freshrss, pathPrefix: /, service: freshrss, port: 80}
+networkAccess:
+  egress:
+    - {scope: internet, host: www.ssb.no, port: 443, protocol: tcp, required: false, purpose: Stock dashboard Statistics Norway feeds.}
+    - {scope: internet, host: www.ncsc.gov.uk, port: 443, protocol: tcp, required: false, purpose: Stock dashboard security feed.}
+homepage:
+  route: dashboard
+  metadata:
+    en: {name: Ploos Awareness, description: Local situational awareness.}
+    nb: {name: Ploos Awareness, description: Lokal situasjonsoversikt.}
+documentation:
+  - {id: operations, path: README.md, language: en}

@@ -1,0 +1,30 @@
+# Append to the rendered Edge Caddyfile.
+(awareness_access) {
+	basic_auth {
+		{$AWARENESS_PROXY_USER} {$AWARENESS_PROXY_HASH}
+	}
+}
+
+http://awareness.{$PLOOS_HOSTNAME}:8080 {
+	redir https://awareness.{$PLOOS_HOSTNAME}:{$PLOOS_HTTPS_PORT}{uri} 308
+}
+
+http://freshrss.{$PLOOS_HOSTNAME}:8080 {
+	redir https://freshrss.{$PLOOS_HOSTNAME}:{$PLOOS_HTTPS_PORT}{uri} 308
+}
+
+https://awareness.{$PLOOS_HOSTNAME}:8443 {
+	tls internal
+	import awareness_access
+	reverse_proxy glance:8080 {
+		header_up -Authorization
+	}
+}
+
+https://freshrss.{$PLOOS_HOSTNAME}:8443 {
+	tls internal
+	import awareness_access
+	reverse_proxy freshrss:80 {
+		header_up -Authorization
+	}
+}

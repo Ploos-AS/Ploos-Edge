@@ -1,0 +1,8 @@
+# Opt in only after installing and reviewing site egress controls.
+services:
+  glance:
+    networks:
+      glance-egress: {}
+  freshrss:
+    networks:
+      freshrss-egress: {}

@@ -1,0 +1,16 @@
+# Merge with the Edge stack. Caddy and Homepage retain their existing identities.
+services:
+  caddy:
+    environment:
+      AWARENESS_PROXY_USER: ${AWARENESS_PROXY_USER:?Set an operator-selected ingress user}
+      AWARENESS_PROXY_HASH: ${AWARENESS_PROXY_HASH:?Set the bcrypt hash from the site secret store}
+    networks:
+      awareness-ingress: {}
+  homepage:
+    environment:
+      HOMEPAGE_VAR_AWARENESS_URL: ${AWARENESS_GLANCE_URL:?Set the HTTPS Glance URL}
+      HOMEPAGE_VAR_AWARENESS_FRESHRSS_URL: ${AWARENESS_FRESHRSS_URL:?Set the HTTPS FreshRSS URL}
+networks:
+  awareness-ingress:
+    name: ${AWARENESS_PROXY_NETWORK:?Set the dedicated frontend network name}
+    internal: true
