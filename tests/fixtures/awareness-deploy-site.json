@@ -1,0 +1,18 @@
+{
+  "architecture": "linux/amd64",
+  "platformVersion": "0.1.0",
+  "capacity": {"cpuMillis": 3000, "memoryMiB": 4096, "storageMiB": 10240},
+  "bindings": {
+    "ploos.awareness": {
+      "configurationReferences": {
+        "AWARENESS_LOCALE": "config:locale",
+        "AWARENESS_TZ": "config:timezone",
+        "AWARENESS_PROFILE": "config:profile",
+        "AWARENESS_PROXY_USER": "config:proxy-user",
+        "AWARENESS_FEED_EGRESS": "config:feed-policy"
+      },
+      "secretReferences": {"AWARENESS_PROXY_HASH": "secret:pilot"}
+    }
+  },
+  "reservedRoutes": []
+}

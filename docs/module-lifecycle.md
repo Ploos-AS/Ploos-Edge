@@ -1,6 +1,6 @@
 # Module Lifecycle v0.1
 
-The local lifecycle layer reads the [module registry](module-registry.md) and an appliance inventory, then produces a reviewable plan for one module. Planning is read-only. The CLI produces a blocked draft for every effective operation because production Ploos Deploy verification and execution are disabled. It provides no apply command.
+The local lifecycle layer reads the [module registry](module-registry.md) and an appliance inventory, then produces a reviewable plan for one module. Planning is read-only. The CLI produces a blocked draft for every effective operation because production Ploos Deploy verification and execution are disabled. It provides no apply command. The [Ploos Deploy adapter](ploos-deploy-adapter.md) can combine an effective Edge plan with a read-only diagnostic from the pinned CLI.
 
 ## Inventory and states
 

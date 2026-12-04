@@ -10,9 +10,8 @@ import (
 // execute exercises the adapter transaction for tests. There is intentionally
 // no production entry point or adapter wired to this function.
 func execute(ctx context.Context, store Store, plan Plan, approvals map[string]bool, adapter DeploymentAdapter, now func() time.Time) error {
-	sealed, err := seal(plan)
-	if err != nil || sealed.ID != plan.ID {
-		return fmt.Errorf("plan fingerprint mismatch")
+	if err := plan.CheckFingerprint(); err != nil {
+		return err
 	}
 	if plan.NoOp {
 		return nil

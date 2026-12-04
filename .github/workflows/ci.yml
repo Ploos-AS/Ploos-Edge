@@ -36,6 +36,7 @@ jobs:
             docs/module-registry.md
             docs/module-lifecycle.md
             docs/awareness.md
+            docs/ploos-deploy-adapter.md
             modules/awareness/0.1.0/module.yaml
             modules/awareness/0.1.0/artifacts.sha256
             examples/modules/README.md
@@ -66,6 +67,8 @@ jobs:
             scripts/validate
             tests/scripts.sh
             tests/stack.sh
+            tests/deploy-preview.sh
+            tests/fixtures/awareness-deploy-site.json
             .github/workflows/ci.yml
           )
           status=0

@@ -230,3 +230,12 @@ func seal(plan Plan) (Plan, error) {
 }
 
 func compareData(a, b DataReference) int { return strings.Compare(a.ID, b.ID) }
+
+// CheckFingerprint checks that the serialized plan still matches its plan ID.
+func (p Plan) CheckFingerprint() error {
+	sealed, err := seal(p)
+	if err != nil || sealed.ID != p.ID {
+		return fmt.Errorf("plan fingerprint mismatch")
+	}
+	return nil
+}

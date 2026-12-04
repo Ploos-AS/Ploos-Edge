@@ -80,3 +80,7 @@ install -m 0600 internal/lifecycle/testdata/valid-state/modules-state.json "$sta
 ```
 
 See [Module Lifecycle v0.1](module-lifecycle.md) for transition rules, state recovery and the Ploos Deploy boundary.
+
+## Ploos Deploy preview
+
+Use `deploy-preview` to combine an effective Awareness lifecycle plan with a diagnostic from the pinned Deploy CLI. It always emits JSON. Pass the approved bundle lock and executable checksums, and optionally `--expect-sha256` with an earlier review checksum to revalidate the same inputs. A matching review does not authorize any runtime operation. See the [adapter and pilot workflow](ploos-deploy-adapter.md).

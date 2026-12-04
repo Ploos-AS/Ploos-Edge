@@ -12,7 +12,8 @@
 - Publish the [module manifest contract](docs/module-system.md) and read-only validator.
 - Publish the [local module registry](docs/module-registry.md) and reference catalog.
 - Publish [module lifecycle planning](docs/module-lifecycle.md) and the local inventory.
-- Implement and validate the real Ploos Deploy adapter before enabling module deployment execution.
+- Publish the [pinned read-only Ploos Deploy adapter](docs/ploos-deploy-adapter.md).
+- Enable module deployment execution after Ploos Deploy adds verified multi-service lifecycle and runtime status support.
 - Demonstrate offline provisioning, upgrades and recovery from versioned artifacts.
 - Establish English and Norwegian localization conventions and validate both in operator workflows.
 
