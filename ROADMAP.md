@@ -1,0 +1,23 @@
+# Roadmap
+
+## Foundation
+
+- Establish architecture, contribution and disclosure policies, and documentation CI.
+
+## Appliance baseline
+
+- Validate Debian 13 on reference hardware and document portability requirements.
+- Define the module contract, local administration, Caddy routing and the Ploos Deploy integration.
+- Demonstrate offline provisioning, upgrades and recovery from versioned artifacts.
+- Establish English and Norwegian localization conventions and validate both in operator workflows.
+
+## First reference module
+
+- Package Ploos Awareness and verify installation, local operation, data export, upgrades and restore.
+- Test offline startup, module isolation and recovery on replacement hardware before a pilot.
+
+## Follow-on work
+
+- Prioritize additional [module categories](docs/module-system.md) based on pilot needs.
+- Define integration contracts with Ploos Identity and Ploos Core.
+- Evaluate opt-in remote management through Ploos Cloud once local administration and recovery are proven.
