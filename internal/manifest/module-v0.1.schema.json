@@ -1,0 +1,195 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.ploos.invalid/edge/module-v0.1.schema.json",
+  "title": "Ploos Edge Module Manifest v0.1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion", "id", "version", "status", "category", "metadata", "publisher", "license",
+    "architectures", "minimumPlatformVersion", "resources", "images", "composeFiles",
+    "persistentData", "backup", "networkAccess", "documentation"
+  ],
+  "properties": {
+    "schemaVersion": { "const": "0.1" },
+    "id": { "$ref": "#/$defs/moduleId" },
+    "version": { "$ref": "#/$defs/version" },
+    "status": { "enum": ["illustrative", "release"] },
+    "category": { "enum": ["awareness", "workspace", "knowledge", "media", "signage", "automation", "monitor", "backup", "ai"] },
+    "metadata": { "$ref": "#/$defs/metadata" },
+    "publisher": { "type": "string", "pattern": "\\S", "maxLength": 100 },
+    "license": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9.+-]{0,99}$" },
+    "architectures": {
+      "type": "array", "minItems": 1, "uniqueItems": true,
+      "items": { "enum": ["linux/amd64", "linux/arm64"] }
+    },
+    "minimumPlatformVersion": { "$ref": "#/$defs/version" },
+    "resources": { "$ref": "#/$defs/resources" },
+    "dependencies": { "type": "array", "items": { "$ref": "#/$defs/dependency" } },
+    "conflicts": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/moduleId" } },
+    "images": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/image" } },
+    "composeFiles": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/$defs/bundlePath" } },
+    "configuration": { "type": "array", "items": { "$ref": "#/$defs/configuration" } },
+    "secrets": { "type": "array", "items": { "$ref": "#/$defs/secret" } },
+    "persistentData": { "type": "array", "items": { "$ref": "#/$defs/data" } },
+    "backup": { "$ref": "#/$defs/backup" },
+    "healthChecks": { "type": "array", "items": { "$ref": "#/$defs/healthCheck" } },
+    "routes": { "type": "array", "items": { "$ref": "#/$defs/route" } },
+    "networkAccess": { "$ref": "#/$defs/networkAccess" },
+    "homepage": { "$ref": "#/$defs/homepage" },
+    "documentation": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/document" } }
+  },
+  "$defs": {
+    "label": { "type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$", "maxLength": 63 },
+    "moduleId": {
+      "type": "string", "maxLength": 127,
+      "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*(\\.[a-z][a-z0-9]*(-[a-z0-9]+)*)+$"
+    },
+    "version": {
+      "type": "string", "maxLength": 100,
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-((0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*)(\\.(0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*))*))?(\\+[0-9A-Za-z-]+(\\.[0-9A-Za-z-]+)*)?$"
+    },
+    "bundlePath": {
+      "type": "string", "maxLength": 255,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*(/[A-Za-z0-9][A-Za-z0-9._-]*)*$"
+    },
+    "httpPath": {
+      "type": "string", "maxLength": 255,
+      "pattern": "^(/|(/[A-Za-z0-9_-][A-Za-z0-9._~-]*)+)$"
+    },
+    "settingId": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]*$", "maxLength": 63 },
+    "port": { "type": "integer", "minimum": 1, "maximum": 65535 },
+    "text": { "type": "string", "pattern": "\\S", "maxLength": 1000 },
+    "metadata": {
+      "type": "object", "additionalProperties": false, "required": ["en", "nb"],
+      "properties": {
+        "en": { "$ref": "#/$defs/translation" },
+        "nb": { "$ref": "#/$defs/translation" }
+      }
+    },
+    "translation": {
+      "type": "object", "additionalProperties": false, "required": ["name", "description"],
+      "properties": {
+        "name": { "type": "string", "pattern": "\\S", "maxLength": 100 },
+        "description": { "$ref": "#/$defs/text" }
+      }
+    },
+    "resources": {
+      "type": "object", "additionalProperties": false, "required": ["cpuMillis", "memoryMiB", "storageMiB"],
+      "properties": {
+        "cpuMillis": { "type": "integer", "minimum": 1, "maximum": 1000000 },
+        "memoryMiB": { "type": "integer", "minimum": 1, "maximum": 16777216 },
+        "storageMiB": { "type": "integer", "minimum": 0, "maximum": 1073741824 }
+      }
+    },
+    "dependency": {
+      "type": "object", "additionalProperties": false, "required": ["id", "minimumVersion"],
+      "properties": {
+        "id": { "$ref": "#/$defs/moduleId" },
+        "minimumVersion": { "$ref": "#/$defs/version" }
+      }
+    },
+    "image": {
+      "type": "object", "additionalProperties": false, "required": ["service", "reference"],
+      "properties": {
+        "service": { "$ref": "#/$defs/label" },
+        "reference": {
+          "type": "string", "maxLength": 400,
+          "pattern": "^[a-z0-9][a-z0-9.-]*(:[0-9]{1,5})?(/[a-z0-9]+((\\.|_{1,2}|-+)[a-z0-9]+)*)+(:[A-Za-z0-9_][A-Za-z0-9_.-]{0,127})?@sha256:[0-9a-f]{64}$"
+        }
+      }
+    },
+    "configuration": {
+      "type": "object", "additionalProperties": false, "required": ["id", "type", "required"],
+      "properties": {
+        "id": { "$ref": "#/$defs/settingId" },
+        "type": { "enum": ["string", "integer", "boolean"] },
+        "required": { "type": "boolean" },
+        "description": { "$ref": "#/$defs/text" }
+      }
+    },
+    "secret": {
+      "type": "object", "additionalProperties": false, "required": ["id", "required"],
+      "properties": {
+        "id": { "$ref": "#/$defs/settingId" },
+        "required": { "type": "boolean" },
+        "description": { "$ref": "#/$defs/text" }
+      }
+    },
+    "data": {
+      "type": "object", "additionalProperties": false, "required": ["id", "service", "path"],
+      "properties": {
+        "id": { "$ref": "#/$defs/label" },
+        "service": { "$ref": "#/$defs/label" },
+        "path": { "$ref": "#/$defs/bundlePath" }
+      }
+    },
+    "backup": {
+      "type": "object", "additionalProperties": false, "required": ["strategy", "data"],
+      "properties": {
+        "strategy": { "enum": ["none", "stopped-filesystem", "application-export"] },
+        "data": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/label" } },
+        "restoreDocument": { "$ref": "#/$defs/label" }
+      },
+      "if": { "properties": { "strategy": { "const": "none" } } },
+      "then": { "properties": { "data": { "maxItems": 0 }, "restoreDocument": false } },
+      "else": { "required": ["restoreDocument"], "properties": { "data": { "minItems": 1 } } }
+    },
+    "healthCheck": {
+      "type": "object", "additionalProperties": false,
+      "required": ["service", "type", "port", "intervalSeconds", "timeoutSeconds"],
+      "properties": {
+        "service": { "$ref": "#/$defs/label" },
+        "type": { "enum": ["http", "tcp"] },
+        "port": { "$ref": "#/$defs/port" },
+        "path": { "$ref": "#/$defs/httpPath" },
+        "intervalSeconds": { "type": "integer", "minimum": 1, "maximum": 86400 },
+        "timeoutSeconds": { "type": "integer", "minimum": 1, "maximum": 86400 }
+      },
+      "if": { "properties": { "type": { "const": "http" } } },
+      "then": { "required": ["path"] },
+      "else": { "properties": { "path": false } }
+    },
+    "route": {
+      "type": "object", "additionalProperties": false, "required": ["id", "host", "pathPrefix", "service", "port"],
+      "properties": {
+        "id": { "$ref": "#/$defs/label" },
+        "host": { "$ref": "#/$defs/label" },
+        "pathPrefix": { "$ref": "#/$defs/httpPath" },
+        "service": { "$ref": "#/$defs/label" },
+        "port": { "$ref": "#/$defs/port" }
+      }
+    },
+    "networkAccess": {
+      "type": "object", "additionalProperties": false, "required": ["egress"],
+      "properties": { "egress": { "type": "array", "items": { "$ref": "#/$defs/egress" } } }
+    },
+    "egress": {
+      "type": "object", "additionalProperties": false, "required": ["scope", "host", "port", "protocol", "required", "purpose"],
+      "properties": {
+        "scope": { "enum": ["local", "internet"] },
+        "host": { "type": "string", "minLength": 1, "maxLength": 253 },
+        "port": { "$ref": "#/$defs/port" },
+        "protocol": { "enum": ["tcp", "udp"] },
+        "required": { "type": "boolean" },
+        "purpose": { "$ref": "#/$defs/text" }
+      },
+      "if": { "properties": { "scope": { "const": "internet" } } },
+      "then": { "properties": { "required": { "const": false } } }
+    },
+    "homepage": {
+      "type": "object", "additionalProperties": false, "required": ["route", "metadata"],
+      "properties": {
+        "route": { "$ref": "#/$defs/label" },
+        "metadata": { "$ref": "#/$defs/metadata" }
+      }
+    },
+    "document": {
+      "type": "object", "additionalProperties": false, "required": ["id", "path", "language"],
+      "properties": {
+        "id": { "$ref": "#/$defs/label" },
+        "path": { "$ref": "#/$defs/bundlePath" },
+        "language": { "enum": ["en", "nb"] }
+      }
+    }
+  }
+}

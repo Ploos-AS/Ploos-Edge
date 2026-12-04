@@ -31,6 +31,15 @@ jobs:
             docs/hardware.md
             docs/security.md
             docs/module-system.md
+            docs/module-authoring.md
+            docs/module-cli.md
+            go.mod
+            go.sum
+            cmd/ploos-edge-module/main.go
+            internal/manifest/module-v0.1.schema.json
+            examples/modules/awareness.yaml
+            examples/modules/knowledge.yaml
+            examples/modules/signage.yaml
             docs/deployment.md
             docs/installation.md
             docs/backup-and-recovery.md
@@ -94,3 +103,30 @@ jobs:
             -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=/repo \
             docker.io/zricethezav/gitleaks:v8.30.0@sha256:691af3c7c5a48b16f187ce3446d5f194838f91238f27270ed36eef6359a574d9 \
             git --redact --no-banner /repo
+
+  module-manifest:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Set up Go
+        uses: actions/setup-go@44694675825211faa026b3c33043df3e48a5fa00
+        with:
+          go-version: "1.26.x"
+          cache: false
+      - name: Check formatting
+        run: |
+          unformatted=$(gofmt -l cmd internal)
+          if [[ -n $unformatted ]]; then
+            printf '%s\n' "$unformatted"
+            exit 1
+          fi
+      - name: Test manifest validator
+        run: |
+          go vet -mod=readonly ./...
+          go test -mod=readonly ./...
+      - name: Validate illustrative manifests
+        run: go run -mod=readonly ./cmd/ploos-edge-module validate examples/modules/*.yaml
