@@ -1,0 +1,26 @@
+{
+	admin off
+	auto_https disable_redirects
+	skip_install_trust
+	servers :8443 {
+		protocols h1 h2
+	}
+}
+
+http://{$PLOOS_HOSTNAME}:8080 {
+	redir https://{$PLOOS_HOSTNAME}:{$PLOOS_HTTPS_PORT}{uri} 308
+}
+
+http://monitor.{$PLOOS_HOSTNAME}:8080 {
+	redir https://monitor.{$PLOOS_HOSTNAME}:{$PLOOS_HTTPS_PORT}{uri} 308
+}
+
+https://{$PLOOS_HOSTNAME}:8443 {
+	tls internal
+	reverse_proxy homepage:3000
+}
+
+https://monitor.{$PLOOS_HOSTNAME}:8443 {
+	tls internal
+	reverse_proxy uptime-kuma:3001
+}

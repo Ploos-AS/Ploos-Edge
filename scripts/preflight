@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+# shellcheck source=scripts/common.sh
+source "$(dirname -- "${BASH_SOURCE[0]}")/common.sh"
+
+(( $# <= 1 )) || die "Usage: preflight [env-file]"
+load_config "${1:-$(default_env)}"
+
+check_disk() {
+    local path=$1 free
+    while [[ ! -d $path ]]; do
+        path=$(dirname -- "$path")
+    done
+    free=$(df -Pk -- "$path" | awk 'NR == 2 { print $4 }')
+    if [[ ! $free =~ ^[0-9]+$ ]] || (( free < 10 * 1024 * 1024 )); then
+        die "At least 10 GiB of free space is required on the filesystem for $1."
+    fi
+}
+
+check_port() {
+    local bind=$1 port=$2 target=$3 current listeners address
+    if [[ $bind != 0.0.0.0 ]]; then
+        ip -4 -o address show | awk -v bind="$bind" '
+            { split($4, addr, "/"); if (addr[1] == bind) found=1 }
+            END { exit !found }
+        ' || die "IPv4 bind address $bind is not assigned to this host."
+    fi
+
+    # A running Caddy instance on the exact mapping is expected on repeat runs.
+    current=$(compose port caddy "$target" 2>/dev/null) || current=
+    [[ $current != "$bind:$port" ]] || return 0
+    listeners=$(ss -H -ltn "sport = :$port") || die "Could not inspect TCP port $port."
+    while read -r address; do
+        [[ -n $address ]] || continue
+        address=${address%:*}
+        if [[ $bind == 0.0.0.0 || $address == "$bind" || $address == 0.0.0.0 ||
+            $address == '*' || $address == '[::]' ]]; then
+            die "TCP binding $bind:$port overlaps a listener on $address."
+        fi
+    done < <(awk '{print $4}' <<< "$listeners")
+}
+
+[[ -r /etc/os-release ]] || die "Cannot identify the host operating system."
+# shellcheck disable=SC1091
+source /etc/os-release
+[[ ${ID:-} == debian && ${VERSION_ID:-} == 13 ]] || die "Debian 13 is required."
+[[ $(uname -sm) == 'Linux x86_64' ]] || die "Linux amd64 is required."
+available=$(awk '$1 == "MemAvailable:" { print $2 }' /proc/meminfo)
+if [[ ! $available =~ ^[0-9]+$ ]] || (( available < 1024 * 1024 )); then
+    die "At least 1 GiB of available RAM is required."
+fi
+
+command -v docker >/dev/null || die "Docker CLI is required."
+docker_local compose version >/dev/null || die "The Docker Compose plugin is required."
+docker_info=$(docker_local info --format '{{.ServerVersion}} {{.DockerRootDir}}') ||
+    die "Cannot reach the local Docker daemon. Check its status and your permissions."
+read -r docker_version docker_root <<< "$docker_info"
+if [[ ! $docker_version =~ ^([1-9][0-9]*)[.] ]] || (( BASH_REMATCH[1] < 28 )); then
+    die "Docker Engine 28 or newer is required for loopback-only port publishing."
+fi
+[[ $docker_root == /* ]] || die "Cannot determine the Docker data directory."
+# Root can inspect Docker's data directory. An unprivileged check uses its nearest accessible ancestor.
+for path in "$INSTALL_DIR" "$CONFIG_DIR" "$DATA_DIR" "$LOG_DIR" "$docker_root"; do
+    check_disk "$path"
+done
+
+if ! command -v ss >/dev/null || ! command -v ip >/dev/null; then
+    die "ip and ss from iproute2 are required."
+fi
+check_port "$PLOOS_HTTP_BIND" "$PLOOS_HTTP_PORT" 8080
+check_port "$PLOOS_HTTPS_BIND" "$PLOOS_HTTPS_PORT" 8443
+printf 'Host preflight passed.\n'

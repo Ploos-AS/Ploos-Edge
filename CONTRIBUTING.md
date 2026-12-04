@@ -10,4 +10,14 @@ Use relative links for repository files. From the repository root, run:
 npx --yes markdownlint-cli@0.45.0 --disable MD013 -- '**/*.md'
 ```
 
-CI also verifies that the required foundation files exist and are nonempty. Keep credentials, appliance state, and customer data outside version control.
+Check scripts and the example deployment from the repository root:
+
+```sh
+shellcheck -x scripts/* tests/*.sh
+bash tests/scripts.sh
+bash -c 'source scripts/common.sh; load_config .env.example; compose config --quiet; compose pull --policy always'
+scripts/validate .env.example
+bash tests/stack.sh
+```
+
+The runtime checks use cached images or explicitly stage pinned images in local Docker. The smoke test uses a temporary Compose project, temporary data and loopback TCP ports 38080 and 38443. CI also checks required files and scans Git history for secrets. Keep credentials, appliance state, and customer data outside version control.
