@@ -4,6 +4,8 @@
 
 ### Added
 
+- Local Module Registry v0.1 with deterministic discovery, manifest checksums, compatibility resolution and JSON export.
+- Registry queries in the Go CLI and an offline reference catalog of illustrative modules.
 - Module Specification v0.1 with a strict YAML manifest, JSON Schema, and Go validator.
 - Illustrative Awareness, Knowledge and Signage manifests, authoring and CLI guides, and manifest validation in CI.
 - Debian 13 amd64 reference stack with pinned Caddy, Homepage and Uptime Kuma images.

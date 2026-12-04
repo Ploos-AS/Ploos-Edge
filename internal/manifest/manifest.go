@@ -51,44 +51,56 @@ type Result struct {
 	Status  string
 }
 
+// Document contains the metadata and full JSON of a validated manifest.
+type Document struct {
+	Result
+	JSON json.RawMessage
+}
+
 // Validate reads and validates one YAML manifest.
 func Validate(reader io.Reader) (Result, error) {
+	document, err := Parse(reader)
+	return document.Result, err
+}
+
+// Parse validates one YAML manifest and retains its complete JSON representation.
+func Parse(reader io.Reader) (Document, error) {
 	document, err := readYAML(reader)
 	if err != nil {
-		return Result{}, err
+		return Document{}, err
 	}
 	object, ok := document.(map[string]any)
 	if !ok {
-		return Result{}, errors.New("manifest must be a YAML mapping")
+		return Document{}, errors.New("manifest must be a YAML mapping")
 	}
 	version, ok := object["schemaVersion"]
 	if !ok {
-		return Result{}, errors.New("/schemaVersion: required")
+		return Document{}, errors.New("/schemaVersion: required")
 	}
 	if version != schemaVersion {
-		return Result{}, fmt.Errorf("/schemaVersion: unsupported version; expected the string %q", schemaVersion)
+		return Document{}, fmt.Errorf("/schemaVersion: unsupported version; expected the string %q", schemaVersion)
 	}
 
 	schema, err := loadSchema()
 	if err != nil {
-		return Result{}, fmt.Errorf("load embedded schema: %w", err)
+		return Document{}, fmt.Errorf("load embedded schema: %w", err)
 	}
 	if err := schema.Validate(document); err != nil {
-		return Result{}, schemaError(err)
+		return Document{}, schemaError(err)
 	}
 
 	data, err := json.Marshal(document)
 	if err != nil {
-		return Result{}, err
+		return Document{}, err
 	}
 	var manifest declarations
 	if err := json.Unmarshal(data, &manifest); err != nil {
-		return Result{}, err
+		return Document{}, err
 	}
 	if err := manifest.validate(); err != nil {
-		return Result{}, err
+		return Document{}, err
 	}
-	return Result{ID: manifest.ID, Version: manifest.Version, Status: manifest.Status}, nil
+	return Document{Result{ID: manifest.ID, Version: manifest.Version, Status: manifest.Status}, data}, nil
 }
 
 func schemaError(err error) error {

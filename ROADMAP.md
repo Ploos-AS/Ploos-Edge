@@ -10,6 +10,7 @@
 - Validate Debian 13 on reference hardware and document portability requirements.
 - Define local administration, Caddy routing and the Ploos Deploy integration.
 - Publish the [module manifest contract](docs/module-system.md) and read-only validator.
+- Publish the [local module registry](docs/module-registry.md) and reference catalog.
 - Demonstrate offline provisioning, upgrades and recovery from versioned artifacts.
 - Establish English and Norwegian localization conventions and validate both in operator workflows.
 
@@ -23,3 +24,4 @@
 - Prioritize additional [module categories](docs/module-system.md) based on pilot needs.
 - Define integration contracts with Ploos Identity and Ploos Core.
 - Evaluate opt-in remote management through Ploos Cloud once local administration and recovery are proven.
+- Evaluate signed and remote catalog distribution, artifact verification, customer catalogs and Ploos Portal integration.
