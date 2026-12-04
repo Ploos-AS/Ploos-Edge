@@ -2,7 +2,7 @@
 
 Ploos Edge is an open-source, local-first application appliance platform from Ploos AS for small businesses and organizations. It is designed to run modular applications on customer-controlled hardware, with customer-owned data and routine operation independent of internet access.
 
-The project is in the design stage. This repository contains the platform design and documentation checks. Ploos Awareness is the first planned reference module.
+The initial reference platform runs Caddy, Homepage and Uptime Kuma on Debian 13. Follow the [installation guide](docs/installation.md) to stage the images and start locally. Ploos Awareness is the first planned Ploos application module.
 
 ## Platform
 

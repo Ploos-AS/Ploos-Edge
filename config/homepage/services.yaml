@@ -1,0 +1,4 @@
+- Ploos Edge:
+    - Uptime Kuma:
+        href: "{{HOMEPAGE_VAR_MONITOR_URL}}"
+        description: Service monitoring

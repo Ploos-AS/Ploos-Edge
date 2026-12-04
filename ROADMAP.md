@@ -3,6 +3,7 @@
 ## Foundation
 
 - Establish architecture, contribution and disclosure policies, and documentation CI.
+- Provide a runnable Compose reference stack, host preflight and appliance lifecycle commands.
 
 ## Appliance baseline
 

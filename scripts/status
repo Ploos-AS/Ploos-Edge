@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# shellcheck source=scripts/common.sh
+source "$(dirname -- "${BASH_SOURCE[0]}")/common.sh"
+
+(( $# == 0 )) || die "Usage: status"
+load_installed
+compose ps --all

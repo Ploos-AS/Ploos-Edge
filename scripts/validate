@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# shellcheck source=scripts/common.sh
+source "$(dirname -- "${BASH_SOURCE[0]}")/common.sh"
+
+(( $# <= 1 )) || die "Usage: validate [env-file]"
+load_config "${1:-$(default_env)}"
+validate_stack
+printf 'Configuration validation passed.\n'

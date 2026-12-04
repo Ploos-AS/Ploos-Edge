@@ -1,0 +1,85 @@
+x-defaults: &defaults
+  restart: unless-stopped
+  pull_policy: never
+  security_opt:
+    - no-new-privileges:true
+  logging:
+    driver: local
+    options:
+      max-size: "10m"
+      max-file: "3"
+
+services:
+  caddy:
+    <<: *defaults
+    image: docker.io/library/caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    environment:
+      PLOOS_HOSTNAME: ${PLOOS_HOSTNAME:?}
+      PLOOS_HTTPS_PORT: ${PLOOS_HTTPS_PORT:?}
+    ports:
+      - target: 8080
+        published: "${PLOOS_HTTP_PORT:?}"
+        host_ip: ${PLOOS_HTTP_BIND:?}
+      - target: 8443
+        published: "${PLOOS_HTTPS_PORT:?}"
+        host_ip: ${PLOOS_HTTPS_BIND:?}
+    volumes:
+      - type: bind
+        source: ${PLOOS_CONFIG_DIR:?}/Caddyfile
+        target: /etc/caddy/Caddyfile
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${PLOOS_DATA_DIR:?}/caddy/data
+        target: /data
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${PLOOS_DATA_DIR:?}/caddy/config
+        target: /config
+        bind:
+          create_host_path: false
+      - &timezone
+        type: bind
+        source: /usr/share/zoneinfo/${PLOOS_TIMEZONE:?}
+        target: /etc/localtime
+        read_only: true
+        bind:
+          create_host_path: false
+    networks: [homepage, monitor]
+
+  homepage:
+    <<: *defaults
+    image: ghcr.io/gethomepage/homepage:v2.9.1@sha256:62d91aa40aaa6ce04facb0d378d683f0b1e1b55c5d529153ecf589d87e5fd35e
+    environment:
+      TZ: ${PLOOS_TIMEZONE:?}
+      HOMEPAGE_ALLOWED_HOSTS: ${PLOOS_HOMEPAGE_AUTHORITY:?}
+      HOMEPAGE_VAR_MONITOR_URL: https://${PLOOS_MONITOR_AUTHORITY:?}/
+    volumes:
+      - type: bind
+        source: ${PLOOS_DATA_DIR:?}/homepage
+        target: /app/config
+        bind:
+          create_host_path: false
+      - *timezone
+    networks: [homepage]
+
+  uptime-kuma:
+    <<: *defaults
+    image: docker.io/louislam/uptime-kuma:2.5.11@sha256:7554dba313c84e44fee921ef3b5626ba1c711e412e82815e8c957517026112a9
+    environment:
+      TZ: ${PLOOS_TIMEZONE:?}
+    volumes:
+      - type: bind
+        source: ${PLOOS_DATA_DIR:?}/uptime-kuma
+        target: /app/data
+        bind:
+          create_host_path: false
+      - *timezone
+    networks: [monitor]
+
+networks:
+  homepage:
+    internal: true
+  monitor: {}

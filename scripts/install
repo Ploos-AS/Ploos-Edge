@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+# shellcheck source=scripts/common.sh
+source "$(dirname -- "${BASH_SOURCE[0]}")/common.sh"
+
+confirm_install() {
+    local confirmation
+    printf 'Install Ploos Edge files in %s, %s, %s and %s? Type INSTALL to continue: ' \
+        "$INSTALL_DIR" "$CONFIG_DIR" "$DATA_DIR" "$LOG_DIR"
+    if ! IFS= read -r confirmation || [[ $confirmation != INSTALL ]]; then
+        die "Installation cancelled."
+    fi
+}
+
+seed_file() {
+    if [[ ! -e $2 && ! -L $2 ]]; then
+        install -m "$3" -- "$1" "$2"
+    fi
+}
+
+install_files() (
+    local lock_fd file
+    local -a bundle_files
+    # Serialize reruns and preserve site files. Bundle upgrades are a separate operation.
+    install -d -m 0755 -- "$INSTALL_DIR"
+    exec {lock_fd}<"$INSTALL_DIR"
+    flock -x "$lock_fd"
+    bundle_files=(compose.yaml scripts/common.sh scripts/preflight scripts/install scripts/start scripts/stop scripts/status scripts/validate)
+    for file in "${bundle_files[@]}"; do
+        if [[ -e $INSTALL_DIR/$file || -L $INSTALL_DIR/$file ]]; then
+            cmp -s -- "$BUNDLE_DIR/$file" "$INSTALL_DIR/$file" ||
+                die "Installed bundle differs at $file. Back up the appliance and follow the documented upgrade procedure."
+        fi
+    done
+
+    install -d -m 0755 -- "$INSTALL_DIR/scripts"
+    install -d -m 0700 -- "$CONFIG_DIR" "$DATA_DIR" "$LOG_DIR" \
+        "$DATA_DIR/caddy" "$DATA_DIR/caddy/data" "$DATA_DIR/caddy/config" \
+        "$DATA_DIR/homepage" "$DATA_DIR/uptime-kuma"
+
+    seed_file "$BUNDLE_DIR/compose.yaml" "$INSTALL_DIR/compose.yaml" 0644
+    for file in "${bundle_files[@]:1}"; do
+        seed_file "$BUNDLE_DIR/$file" "$INSTALL_DIR/$file" 0755
+    done
+    seed_file "$BUNDLE_DIR/.env.example" "$CONFIG_DIR/edge.env" 0600
+    seed_file "$BUNDLE_DIR/config/Caddyfile" "$CONFIG_DIR/Caddyfile" 0644
+    for file in "$BUNDLE_DIR"/config/homepage/*.yaml; do
+        seed_file "$file" "$DATA_DIR/homepage/${file##*/}" 0644
+    done
+)
+
+main() {
+    local config_file
+    (( $# == 0 )) || die "Usage: install"
+    (( EUID == 0 )) || die "Run install as root."
+    [[ $BUNDLE_DIR != "$INSTALL_DIR" ]] || die "Run install from a verified source bundle."
+    config_file=$(default_env)
+    load_config "$config_file"
+    "$BUNDLE_DIR/scripts/preflight" "$config_file"
+    compose config --quiet
+    confirm_install
+    install_files
+    printf 'Installed. Review %s/edge.env before validating and starting the stack.\n' "$CONFIG_DIR"
+}
+
+if [[ ${BASH_SOURCE[0]} == "$0" ]]; then
+    main "$@"
+fi

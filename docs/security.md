@@ -10,3 +10,9 @@ The appliance assumes that LAN clients, module containers and remote management 
 - Require explicit authorization for external integrations. Keep telemetry and remote management disabled by default and expose the data and permissions each integration requires.
 
 See the [security policy](../SECURITY.md) for vulnerability reporting.
+
+## Reference stack controls
+
+Only Caddy publishes host ports, and both default to loopback. Complete Kuma's first administrator setup over a trusted connection before making the monitor reachable on a LAN. Homepage starts as a links dashboard. Keep sensitive widgets and credential-bearing integrations off the shared dashboard unless the site configures access control.
+
+Neither application mounts the Docker socket. Homepage uses a private internal network shared with Caddy. Kuma uses a separate bridge network with egress so operators can configure monitoring targets. Restrict that egress at the site if needed. The stack uses upstream users, disables privilege escalation, and requires no privileged containers. Host lifecycle operators need access to the local Docker daemon, which grants host-level control.

@@ -1,4 +1,4 @@
-name: Documentation CI
+name: Repository CI
 
 on:
   push:
@@ -32,10 +32,25 @@ jobs:
             docs/security.md
             docs/module-system.md
             docs/deployment.md
+            docs/installation.md
             docs/backup-and-recovery.md
             docs/adr/0001-local-first-architecture.md
             docs/adr/0002-container-runtime.md
             docs/adr/0003-optional-cloud-management.md
+            .env.example
+            compose.yaml
+            config/Caddyfile
+            config/homepage/settings.yaml
+            config/homepage/services.yaml
+            scripts/common.sh
+            scripts/preflight
+            scripts/install
+            scripts/start
+            scripts/stop
+            scripts/status
+            scripts/validate
+            tests/scripts.sh
+            tests/stack.sh
             .github/workflows/ci.yml
           )
           status=0
@@ -48,3 +63,34 @@ jobs:
           exit "$status"
       - name: Lint Markdown
         run: npx --yes markdownlint-cli@0.45.0 --disable MD013 -- '**/*.md'
+
+  runtime:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Check shell scripts
+        run: shellcheck -x scripts/* tests/*.sh
+      - name: Test lifecycle configuration
+        run: bash tests/scripts.sh
+      - name: Validate Compose and stage pinned images
+        run: |
+          source scripts/common.sh
+          load_config .env.example
+          compose config --quiet
+          compose pull --policy always
+      - name: Validate Caddy configuration
+        run: scripts/validate .env.example
+      - name: Test TLS routing and persistence
+        run: bash tests/stack.sh
+      - name: Scan Git history for secrets
+        if: ${{ !cancelled() }}
+        run: |
+          docker run --rm --mount "type=bind,src=$PWD,dst=/repo,readonly" \
+            -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=/repo \
+            docker.io/zricethezav/gitleaks:v8.30.0@sha256:691af3c7c5a48b16f187ce3446d5f194838f91238f27270ed36eef6359a574d9 \
+            git --redact --no-banner /repo

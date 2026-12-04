@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# shellcheck source=scripts/common.sh
+source "$(dirname -- "${BASH_SOURCE[0]}")/common.sh"
+
+(( $# == 0 )) || die "Usage: start"
+load_installed
+"$BUNDLE_DIR/scripts/preflight" "$CONFIG_DIR/edge.env"
+images=$(compose config --images)
+while IFS= read -r image; do
+    docker_local image inspect "$image" >/dev/null 2>&1 ||
+        die "Missing required image $image. Stage the pinned images before starting."
+done <<< "$images"
+validate_stack
+compose up --detach --pull never --no-build
+printf 'Homepage: https://%s/\nUptime Kuma: https://%s/\n' \
+    "$PLOOS_HOMEPAGE_AUTHORITY" "$PLOOS_MONITOR_AUTHORITY"
