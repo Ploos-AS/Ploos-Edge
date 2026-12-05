@@ -36,10 +36,13 @@ The site input file is JSON. Use the [test fixture](../internal/lifecycle/testda
 - An `architecture` and `platformVersion` matching the appliance.
 - Optional `deploymentProfile` and `resourceProfile` labels from the [profile definitions](deployment-profiles.md#site-input-validation).
 - A `capacity` budget in `cpuMillis`, `memoryMiB` and `storageMiB`, available to managed modules after reserving resources for the appliance baseline, backups and retained data.
+- Optional `hostHeadroom` in the same dimensions as `capacity`. It supplies explicit reservations for the live advisory assessment.
 - Optional per-module `bindings` with `configurationReferences` and `secretReferences`. Values must be opaque `config:handle` and `secret:handle` references. Supply actual settings and credentials to the site's deployment provider separately.
 - Optional `reservedRoutes` with a `host` label and `pathPrefix` for additional site routes.
 
 Plans include a deterministic fingerprint, inventory revision and digest, site-input digest, before and expected after states, artifact checksum pins, required approvals, ordered steps, and data and backup impact. Upgrade and remove require a verified backup when persistent data exists. The backup references the currently installed manifest's strategy and recovery guide. Data paths are scoped to `modules/<module-id>/` under appliance state. v0.1 rejects upgrades that rename or remove an existing data reference. If removal leaves retained data, an operator must reconcile it before reinstalling.
+
+Add `--host-check` to request a live advisory assessment alongside an effective install, enable, or upgrade plan. It uses the local host and exact module pins, with the sealed plan and production blockers preserved. See [admission policy](host-inspection.md#admission-policy-and-reservations).
 
 ## Durability, interruption and recovery
 

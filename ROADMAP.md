@@ -9,6 +9,7 @@
 
 - Qualify the [deployment and resource profiles](docs/deployment-profiles.md) on Debian 13, including physical amd64, native arm64, and extreme-lite and lite KVM VPS guests. Publish measured results using the [qualification plan](docs/deployment-qualification.md).
 - Validate private VPS access, off-host recovery and hybrid operation during tunnel outages.
+- Extend [host inspection and resource admission](docs/host-inspection.md) with measured workload evidence, verified runtime capability observations and per-filesystem resource accounting.
 - Define local administration, Caddy routing and the Ploos Deploy integration.
 - Publish the [module manifest contract](docs/module-system.md) and read-only validator.
 - Publish the [local module registry](docs/module-registry.md) and reference catalog.

@@ -10,7 +10,7 @@ import (
 
 const maxResolutionAttempts = 100_000
 
-var errResolutionLimit = errors.New("dependency resolution exceeded the search limit")
+var ErrResolutionLimit = errors.New("dependency resolution exceeded the search limit")
 
 // Resolve finds a compatible release and its dependency closure. Entries are
 // in dependency-first order. An empty version permits trying older releases.
@@ -61,7 +61,7 @@ func (r *Registry) resolve(id, version string, target Target, fixed map[string]s
 		if err == nil {
 			return plan, nil
 		}
-		if errors.Is(err, errResolutionLimit) {
+		if errors.Is(err, ErrResolutionLimit) {
 			return nil, err
 		}
 		if firstFailure == nil {
@@ -95,6 +95,70 @@ func (r *Registry) Validate() error {
 	return errors.Join(problems...)
 }
 
+// Selection requests an exact version or permits any eligible version.
+type Selection struct {
+	ID      string `json:"id"`
+	Version string `json:"version,omitempty"`
+}
+
+// ResolveSet selects one version per ID across all roots and their dependencies.
+// It applies the same release, target and conflict rules as Resolve.
+func (r *Registry) ResolveSet(requests []Selection, target Target) ([]*Entry, error) {
+	resolver := solver{registry: r, target: target, releasesOnly: true}
+	choices := make([][]*Entry, len(requests))
+	roots := make([]string, len(requests))
+	seen := make(map[string]bool, len(requests))
+	for i, request := range requests {
+		if seen[request.ID] {
+			return nil, fmt.Errorf("duplicate requested module %q", request.ID)
+		}
+		seen[request.ID] = true
+		roots[i] = request.ID
+		versions, err := r.Versions(request.ID)
+		if err != nil {
+			return nil, err
+		}
+		for _, entry := range versions {
+			if (request.Version == "" || request.Version == entry.Version) && entry.Installable && entry.Compatibility(target) == nil {
+				choices[i] = append(choices[i], entry)
+			}
+		}
+		if len(choices[i]) == 0 {
+			return nil, fmt.Errorf("no eligible release for requested module %q", request.ID)
+		}
+	}
+	selected := make(map[string]*Entry, len(requests))
+	var selectRoots func(int) ([]*Entry, error)
+	selectRoots = func(index int) ([]*Entry, error) {
+		if index == len(roots) {
+			return resolver.search(roots, selected)
+		}
+		var firstFailure error
+		ids := slices.Sorted(maps.Keys(selected))
+		for _, candidate := range choices[index] {
+			resolver.attempts++
+			if resolver.attempts > maxResolutionAttempts {
+				return nil, ErrResolutionLimit
+			}
+			err := conflict(candidate, ids, selected)
+			if err == nil {
+				selected[candidate.ID] = candidate
+				var entries []*Entry
+				entries, err = selectRoots(index + 1)
+				delete(selected, candidate.ID)
+				if err == nil || errors.Is(err, ErrResolutionLimit) {
+					return entries, err
+				}
+			}
+			if firstFailure == nil {
+				firstFailure = err
+			}
+		}
+		return nil, firstFailure
+	}
+	return selectRoots(0)
+}
+
 type solver struct {
 	registry     *Registry
 	target       Target
@@ -104,13 +168,13 @@ type solver struct {
 }
 
 func (s *solver) plan(root *Entry) ([]*Entry, error) {
-	return s.search(root.ID, map[string]*Entry{root.ID: root})
+	return s.search([]string{root.ID}, map[string]*Entry{root.ID: root})
 }
 
-func (s *solver) search(root string, selected map[string]*Entry) ([]*Entry, error) {
+func (s *solver) search(roots []string, selected map[string]*Entry) ([]*Entry, error) {
 	s.attempts++
 	if s.attempts > maxResolutionAttempts {
-		return nil, errResolutionLimit
+		return nil, ErrResolutionLimit
 	}
 
 	ids := slices.Sorted(maps.Keys(selected))
@@ -130,7 +194,7 @@ func (s *solver) search(root string, selected map[string]*Entry) ([]*Entry, erro
 		}
 	}
 	if len(pending) == 0 {
-		return orderedPlan(root, selected)
+		return orderedPlan(roots, selected)
 	}
 
 	id := slices.Sorted(maps.Keys(pending))[0]
@@ -146,12 +210,12 @@ func (s *solver) search(root string, selected map[string]*Entry) ([]*Entry, erro
 		if err == nil {
 			selected[id] = candidate
 			var plan []*Entry
-			plan, err = s.search(root, selected)
+			plan, err = s.search(roots, selected)
 			delete(selected, id)
 			if err == nil {
 				return plan, nil
 			}
-			if errors.Is(err, errResolutionLimit) {
+			if errors.Is(err, ErrResolutionLimit) {
 				return nil, err
 			}
 		}
@@ -178,7 +242,7 @@ func conflict(candidate *Entry, ids []string, selected map[string]*Entry) error 
 	return nil
 }
 
-func orderedPlan(root string, selected map[string]*Entry) ([]*Entry, error) {
+func orderedPlan(roots []string, selected map[string]*Entry) ([]*Entry, error) {
 	var plan []*Entry
 	var stack []string
 	active, done := map[string]int{}, map[string]bool{}
@@ -207,8 +271,10 @@ func orderedPlan(root string, selected map[string]*Entry) ([]*Entry, error) {
 		plan = append(plan, entry)
 		return nil
 	}
-	if err := visit(root); err != nil {
-		return nil, err
+	for _, root := range roots {
+		if err := visit(root); err != nil {
+			return nil, err
+		}
 	}
 	return plan, nil
 }

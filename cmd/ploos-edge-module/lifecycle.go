@@ -7,10 +7,10 @@ import (
 	"fmt"
 	"io"
 	"maps"
-	"os"
 	"slices"
 
 	"github.com/Ploos-AS/Ploos-Edge/internal/deployadapter"
+	"github.com/Ploos-AS/Ploos-Edge/internal/host"
 	"github.com/Ploos-AS/Ploos-Edge/internal/lifecycle"
 	"github.com/Ploos-AS/Ploos-Edge/internal/registry"
 )
@@ -23,7 +23,8 @@ func runLifecycle(args []string, stdout, stderr io.Writer) int {
 	directory := flags.String("state-dir", "/var/lib/ploos-edge", "local inventory directory")
 	var roots []string
 	var sitePath string
-	var jsonOutput bool
+	var jsonOutput, hostCheck bool
+	var diskPath string
 	var trust deployadapter.Trust
 	var expected string
 	planning := command == "plan" || command == "deploy-preview"
@@ -35,6 +36,8 @@ func runLifecycle(args []string, stdout, stderr io.Writer) int {
 		flags.StringVar(&sitePath, "site", "", "site inputs JSON")
 		if command == "plan" {
 			flags.BoolVar(&jsonOutput, "json", false, "render JSON plan")
+			flags.BoolVar(&hostCheck, "host-check", false, "include an advisory inspection of this host")
+			flags.StringVar(&diskPath, "disk-path", "", "existing local data filesystem path for host assessment")
 		}
 	}
 	if command == "deploy-preview" {
@@ -65,6 +68,7 @@ func runLifecycle(args []string, stdout, stderr io.Writer) int {
 	}
 	request := lifecycle.Request{Operation: lifecycle.Operation(flags.Arg(0)), ModuleID: flags.Arg(1), Version: flags.Arg(2)}
 	if flags.NArg() < required || flags.NArg() > maximum || *directory == "" ||
+		(diskPath != "" && !hostCheck) ||
 		(planning && (len(roots) == 0 || sitePath == "" || !request.Operation.Valid())) ||
 		(command == "deploy-preview" && (trust.BundleDirectory == "" || trust.BundleLockSHA256 == "" ||
 			trust.Executable == "" || trust.ExecutableSHA256 == "")) {
@@ -76,7 +80,7 @@ func runLifecycle(args []string, stdout, stderr io.Writer) int {
 	if err == nil {
 		switch command {
 		case "plan":
-			err = planLifecycle(state, sitePath, roots, request, jsonOutput, stdout)
+			err = planLifecycle(state, sitePath, roots, request, hostCheck, diskPath, jsonOutput, stdout)
 		case "deploy-preview":
 			var plan lifecycle.Plan
 			plan, err = buildLifecyclePlan(state, sitePath, roots, request)
@@ -126,42 +130,62 @@ func queryState(state lifecycle.Inventory, command, id string, out io.Writer) er
 	return fmt.Errorf("unsupported state command %q", command)
 }
 
-func buildLifecyclePlan(state lifecycle.Inventory, sitePath string, roots []string, request lifecycle.Request) (lifecycle.Plan, error) {
+func loadPlanInputs(state lifecycle.Inventory, sitePath string, roots []string) (lifecycle.Site, *registry.Registry, error) {
 	if err := state.CheckReady(); err != nil {
-		return lifecycle.Plan{}, err
+		return lifecycle.Site{}, nil, err
 	}
-	info, err := os.Stat(sitePath)
+	site, err := readSiteFile(sitePath)
 	if err != nil {
-		return lifecycle.Plan{}, err
-	}
-	if !info.Mode().IsRegular() {
-		return lifecycle.Plan{}, fmt.Errorf("site inputs must be a regular file")
-	}
-	file, err := os.Open(sitePath)
-	if err != nil {
-		return lifecycle.Plan{}, err
-	}
-	defer file.Close()
-	site, err := lifecycle.ReadSite(file)
-	if err != nil {
-		return lifecycle.Plan{}, err
+		return lifecycle.Site{}, nil, err
 	}
 	catalog, err := registry.Load(roots)
+	return site, catalog, err
+}
+
+func buildLifecyclePlan(state lifecycle.Inventory, sitePath string, roots []string, request lifecycle.Request) (lifecycle.Plan, error) {
+	site, catalog, err := loadPlanInputs(state, sitePath, roots)
 	if err != nil {
 		return lifecycle.Plan{}, err
 	}
 	return lifecycle.BuildPlan(context.Background(), catalog, state, site, request, nil)
 }
 
-func planLifecycle(state lifecycle.Inventory, sitePath string, roots []string, request lifecycle.Request, asJSON bool, out io.Writer) error {
-	p, err := buildLifecyclePlan(state, sitePath, roots, request)
+func planLifecycle(state lifecycle.Inventory, sitePath string, roots []string, request lifecycle.Request, hostCheck bool, diskPath string, asJSON bool, out io.Writer) error {
+	site, catalog, err := loadPlanInputs(state, sitePath, roots)
 	if err != nil {
 		return err
 	}
-	if asJSON {
+	p, err := lifecycle.BuildPlan(context.Background(), catalog, state, site, request, nil)
+	if err != nil {
+		return err
+	}
+	var assessment *lifecycle.Assessment
+	if hostCheck && !p.NoOp && (p.Operation == lifecycle.Install || p.Operation == lifecycle.Enable || p.Operation == lifecycle.Upgrade) {
+		requests := []registry.Selection{{ID: p.ModuleID, Version: p.After.Version}}
+		for _, id := range slices.Sorted(maps.Keys(state.Modules)) {
+			if id != p.ModuleID {
+				requests = append(requests, registry.Selection{ID: id, Version: state.Modules[id].Version})
+			}
+		}
+		result, err := lifecycle.Assess(catalog, site, host.Inspect(context.Background(), dataPath(diskPath)), requests)
+		if err != nil {
+			return err
+		}
+		assessment = &result
+	}
+	switch {
+	case asJSON && hostCheck:
+		err = writeJSON(out, struct {
+			Plan           lifecycle.Plan        `json:"plan"`
+			HostAssessment *lifecycle.Assessment `json:"hostAssessment"`
+		}{p, assessment})
+	case asJSON:
 		err = writeJSON(out, p)
-	} else {
+	default:
 		err = writePlan(out, p)
+		if err == nil && assessment != nil {
+			err = writeAssessment(out, *assessment)
+		}
 	}
 	if err != nil {
 		return err

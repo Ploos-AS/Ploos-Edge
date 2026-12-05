@@ -50,6 +50,7 @@ jobs:
             docs/deployment.md
             docs/deployment-profiles.md
             docs/deployment-qualification.md
+            docs/host-inspection.md
             docs/installation.md
             docs/backup-and-recovery.md
             docs/adr/0001-local-first-architecture.md

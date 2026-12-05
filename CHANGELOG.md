@@ -4,6 +4,8 @@
 
 ### Added
 
+- Host Inspection and Resource Admission v0.1 with read-only Linux probes, cgroup-aware budgets, joint module assessment and optional lifecycle plan diagnostics.
+
 - Deployment and Resource Profiles v0.1 with profile label validation, compatibility and security guidance, and a workload qualification plan.
 
 - Ploos Deploy Adapter v0.1 with a pinned read-only preview, local artifact trust checks and deterministic review revalidation.

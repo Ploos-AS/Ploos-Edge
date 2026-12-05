@@ -87,3 +87,65 @@ func TestBlockedLifecyclePlanJSONDoesNotWriteState(t *testing.T) {
 		t.Fatalf("unexpected human plan: %d, %s", code, &out)
 	}
 }
+
+func TestHostCheckPreservesExistingPlan(t *testing.T) {
+	root := "../../internal/lifecycle/testdata/"
+	state := stateDirectory(t, "")
+	args := []string{"plan", "--dir", root + "catalog", "--site", root + "site.json", "--state-dir", state, "--json"}
+	var plain, withHost, stderr bytes.Buffer
+	if status := run(append(append([]string{}, args...), "install", "demo.library"), &plain, &stderr); status != 1 {
+		t.Fatalf("expected production blocker, got %d: %s", status, stderr.String())
+	}
+	stderr.Reset()
+	if status := run(append(args, "--host-check", "--disk-path", state, "install", "demo.library"), &withHost, &stderr); status != 1 {
+		t.Fatalf("expected production blocker with advisory host assessment, got %d: %s", status, stderr.String())
+	}
+	var result struct {
+		Plan           json.RawMessage
+		HostAssessment *lifecycle.Assessment
+	}
+	if err := json.Unmarshal(withHost.Bytes(), &result); err != nil {
+		t.Fatal(err)
+	}
+	var compact bytes.Buffer
+	if err := json.Compact(&compact, plain.Bytes()); err != nil {
+		t.Fatal(err)
+	}
+	var wrapped bytes.Buffer
+	if err := json.Compact(&wrapped, result.Plan); err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(compact.Bytes(), wrapped.Bytes()) || result.HostAssessment == nil ||
+		len(result.HostAssessment.Modules) != 1 || result.HostAssessment.Host.Filesystem.Path != state {
+		t.Fatalf("host assessment changed the plan or omitted data: %s", withHost.String())
+	}
+	if _, err := os.Stat(filepath.Join(state, "modules-state.json")); !errors.Is(err, fs.ErrNotExist) {
+		t.Fatalf("host check changed inventory: %v", err)
+	}
+}
+
+func TestHostCLIJSONContracts(t *testing.T) {
+	root := "../../internal/lifecycle/testdata/"
+	dir := t.TempDir()
+	var output, stderr bytes.Buffer
+	if status := run([]string{"host", "inspect", "--json", "--disk-path", dir}, &output, &stderr); status != 0 {
+		t.Fatalf("host inspect returned %d: %s", status, stderr.String())
+	}
+	var report struct {
+		SchemaVersion string
+		Filesystem    struct{ Path string }
+	}
+	if err := json.Unmarshal(output.Bytes(), &report); err != nil || report.SchemaVersion != "0.1" || report.Filesystem.Path != dir {
+		t.Fatalf("invalid host report: %s (%v)", output.String(), err)
+	}
+	output.Reset()
+	args := []string{"host", "assess", "--dir", root + "catalog", "--site", root + "site.json", "--disk-path", dir, "--json", "demo.library@1.2.0"}
+	if status := run(args, &output, &stderr); status != 0 {
+		t.Fatalf("host assess returned %d: %s", status, stderr.String())
+	}
+	var assessment lifecycle.Assessment
+	if err := json.Unmarshal(output.Bytes(), &assessment); err != nil || assessment.SchemaVersion != "0.1" ||
+		len(assessment.Modules) != 1 || assessment.Modules[0].Version != "1.2.0" {
+		t.Fatalf("invalid assessment report: %s (%v)", output.String(), err)
+	}
+}

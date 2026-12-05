@@ -24,6 +24,7 @@
     },
     "minimumPlatformVersion": { "$ref": "#/$defs/version" },
     "resources": { "$ref": "#/$defs/resources" },
+    "admission": { "$ref": "#/$defs/admission" },
     "dependencies": { "type": "array", "items": { "$ref": "#/$defs/dependency" } },
     "conflicts": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/moduleId" } },
     "images": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/image" } },
@@ -79,6 +80,18 @@
         "cpuMillis": { "type": "integer", "minimum": 1, "maximum": 1000000 },
         "memoryMiB": { "type": "integer", "minimum": 1, "maximum": 16777216 },
         "storageMiB": { "type": "integer", "minimum": 0, "maximum": 1073741824 }
+      }
+    },
+    "admission": {
+      "type": "object", "additionalProperties": false, "minProperties": 1,
+      "properties": {
+        "recommendedMemoryMiB": { "type": "integer", "minimum": 1, "maximum": 16777216 },
+        "requiredHostCapabilities": { "type": "array", "uniqueItems": true, "maxItems": 64, "items": { "$ref": "#/$defs/label" } },
+        "deploymentProfiles": {
+          "type": "array", "minItems": 1, "uniqueItems": true,
+          "items": { "enum": ["local", "vps", "hybrid"] }
+        },
+        "optionalDependencies": { "type": "array", "maxItems": 64, "items": { "$ref": "#/$defs/dependency" } }
       }
     },
     "dependency": {

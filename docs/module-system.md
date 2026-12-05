@@ -19,6 +19,7 @@ Every object has a closed set of properties. Fields listed as optional can be om
 | `publisher`, `license` | Yes | Human-readable publisher and one SPDX license identifier or `LicenseRef-` identifier. License identifier syntax is checked. |
 | `architectures`, `minimumPlatformVersion` | Yes | List of `linux/amd64` and/or `linux/arm64` and the minimum platform SemVer. These declare bundle compatibility. |
 | `resources` | Yes | Sizing estimates in `cpuMillis` (1,000 per logical CPU), `memoryMiB`, and `storageMiB`. |
+| `admission` | Optional | Structured declarations for host assessment. See deployment compatibility below. |
 | `dependencies`, `conflicts` | Optional | Dependency objects with module `id` and `minimumVersion`, and conflicting module IDs. Self-references and declaring the same module as both dependency and conflict are invalid. |
 | `images` | Yes | One record per Compose `service`, each with a registry-qualified `reference` ending in `@sha256:` and 64 lowercase hex characters. A fixed tag may accompany the digest. `latest` is forbidden. |
 | `composeFiles` | Yes | Ordered list of bundle-relative `.yaml` or `.yml` paths. |
@@ -35,14 +36,16 @@ Every object has a closed set of properties. Fields listed as optional can be om
 
 Keep `architectures` and `minimumPlatformVersion` for binary and platform compatibility. Use the existing `resources` declaration for the module's estimated minimum admission budget in millicores and MiB. Record the workload behind those estimates and distinguish measured results from provisional estimates. Put recommended CPU, memory and storage in the bundle compatibility document with the workload, concurrency and retention assumptions.
 
+Use `admission.recommendedMemoryMiB` when the module declares a memory recommendation. It must be at least `resources.memoryMiB`. Use `admission.deploymentProfiles` for the supported subset of `local`, `vps`, and `hybrid`. Use `admission.requiredHostCapabilities` for extra capability IDs, such as `seccomp` or `wireguard`. An empty array explicitly declares no additional capabilities. A missing array leaves the requirement unknown. Use `admission.optionalDependencies` with the existing `id` and `minimumVersion` records. Optional IDs must be distinct and exclude mandatory dependencies, conflicts and the module itself.
+
 Add the compatibility document to the existing `documentation` array with ID `compatibility`, its bundle-relative path and language. In that document, declare:
 
 - Supported deployment environments by profile ID (`local`, `vps`, `hybrid`), with any placement constraints and evidence. For hybrid, identify which services need to run on each site.
-- Required host capabilities beyond the platform baseline, including required devices or kernel and container capabilities and how to verify them. Declare the capability itself even when a reference host provides it. The v0.1 manifest has no dedicated host-capabilities field.
+- Required host capabilities beyond the platform baseline, including required devices or kernel and container capabilities and how to verify them. Declare the capability itself even when a reference host provides it.
 - Optional dependencies with their module ID or external service, minimum version when applicable, enabled feature and behavior when absent. Use the existing `dependencies` array for mandatory module dependencies only. An optional dependency selected by the operator needs its own admission and access review.
 - Local egress using `networkAccess.egress` with `scope: local`, endpoint, protocol, port, `required` and purpose. Document tunnel routing, interface, subnet or site-local discovery requirements in the compatibility document. Declare inbound application access through `routes` and obtain separate approval for any public ingress.
 
-The v0.1 planner enforces its existing dependency, architecture and resource checks. Deployment review evaluates the compatibility document, approved network reachability and measured workload evidence. Existing manifests remain valid without the document. Treat undeclared compatibility as unknown when reviewing them for a new environment.
+The v0.1 planner enforces its existing dependency, architecture and resource checks. The [host assessment](host-inspection.md) evaluates the structured declarations and reports unknowns. Deployment review evaluates the compatibility document, approved network reachability and measured workload evidence. Existing manifests remain valid without the document. Treat undeclared compatibility as unknown when reviewing them for a new environment.
 
 ## Validation rules
 
