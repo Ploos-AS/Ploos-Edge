@@ -51,6 +51,9 @@ jobs:
             docs/deployment-profiles.md
             docs/deployment-qualification.md
             docs/host-inspection.md
+            docs/resource-benchmark.md
+            examples/benchmark/host-baseline.json
+            examples/benchmark/stability.json
             docs/installation.md
             docs/backup-and-recovery.md
             docs/adr/0001-local-first-architecture.md
@@ -140,6 +143,8 @@ jobs:
         run: |
           go vet -mod=readonly ./...
           go test -mod=readonly -race ./...
+      - name: Cross-build Linux arm64 CLI
+        run: GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -mod=readonly -o "$RUNNER_TEMP/ploos-edge-module-arm64" ./cmd/ploos-edge-module
       - name: Validate illustrative manifests
         run: go run -mod=readonly ./cmd/ploos-edge-module validate examples/modules/*.yaml
       - name: Validate and export the reference registry

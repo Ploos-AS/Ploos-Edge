@@ -19,8 +19,10 @@ type RuntimeMetadata struct {
 }
 
 type Limits struct {
-	MemoryMiB *float64 `json:"memoryMiB"`
-	CPU       *float64 `json:"cpuMillis"`
+	MemoryUnlimited bool     `json:"memoryUnlimited"`
+	CPUUnlimited    bool     `json:"cpuUnlimited"`
+	MemoryMiB       *float64 `json:"memoryMiB"`
+	CPU             *float64 `json:"cpuMillis"`
 }
 
 type sampler struct {

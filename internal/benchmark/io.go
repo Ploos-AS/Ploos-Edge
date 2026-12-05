@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"math"
 )
 
 type inputError string
@@ -23,7 +22,7 @@ func decode(reader io.Reader, target any, limit int64) error {
 	if err := decoder.Decode(target); err != nil {
 		return invalid("invalid JSON input")
 	}
-	if decoder.More() {
+	if decoder.Decode(new(any)) != io.EOF {
 		return invalid("expected one JSON document")
 	}
 	return nil
@@ -31,10 +30,8 @@ func decode(reader io.Reader, target any, limit int64) error {
 
 func EncodeReport(report Report) ([]byte, error) {
 	raw, err := json.MarshalIndent(RunFile{report}, "", "  ")
-	if err != nil || len(raw) > maxReport {
+	if err != nil || len(raw) >= maxReport {
 		return nil, fmt.Errorf("benchmark report exceeds size limit")
 	}
 	return append(raw, '\n'), nil
 }
-
-func finiteNumber(v float64) bool { return !math.IsNaN(v) && !math.IsInf(v, 0) }

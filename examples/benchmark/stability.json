@@ -1,0 +1,6 @@
+{
+  "scenario": "stability",
+  "durationMillis": 86400000,
+  "intervalMillis": 15000,
+  "active": false
+}

@@ -4,6 +4,8 @@ Ploos Edge runs one appliance per host. In the local reference deployment, LAN c
 
 The design separates versioned deployment artifacts from customer-owned state. Operators decide where their data, backups and exports reside. Normal startup, application access, local authentication and recovery must work while the WAN is unavailable. Deployment artifacts and any required trust material must be available locally for offline provisioning and recovery.
 
+The [Resource Benchmark Toolkit](resource-benchmark.md) collects bounded local evidence from kernel counters and approved loopback fixtures. It writes operator-owned reports and shares host inspection and resource assessment with the module CLI. Ploos Deploy owns deployment execution.
+
 ## Module lifecycle
 
 The local registry describes available bundles. A separate lifecycle inventory records installed pins, desired and observed state, and unresolved operations. The planner combines those inputs with an explicit site capacity and reference inventory to produce read-only, digest-bound plans. Customer-owned persistent data is preserved by default.

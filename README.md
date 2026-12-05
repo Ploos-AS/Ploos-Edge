@@ -23,6 +23,7 @@ The initial reference platform runs Caddy, Homepage and Uptime Kuma on Debian 13
 - [Ploos Awareness integration](docs/awareness.md)
 - [Ploos Deploy adapter and pilot review](docs/ploos-deploy-adapter.md)
 - [Host inspection and resource admission](docs/host-inspection.md)
+- [Resource Benchmark Toolkit](docs/resource-benchmark.md) for bounded local observations, report comparison and provisional target checklists.
 - [Deployment design](docs/deployment.md), [deployment and resource profiles](docs/deployment-profiles.md), and [qualification plan](docs/deployment-qualification.md)
 - [Security architecture](docs/security.md)
 - [Backup and recovery](docs/backup-and-recovery.md)

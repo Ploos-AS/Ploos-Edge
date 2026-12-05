@@ -69,6 +69,8 @@ type ResourceTarget struct {
 }
 
 var resourceTargets = [...]ResourceTarget{
+	{Profile: "n150-8g", MemoryMiB: 8192, DiskGiB: 256, Reference: "Intel N150"},
+	{Profile: "n150-32g", MemoryMiB: 32768, DiskGiB: 256, Reference: "Intel N150"},
 	{Profile: "local-reference", MemoryMiB: 16384, DiskGiB: 256, Reference: "Intel N150"},
 	{Profile: "plus", CPUMillis: 4000, MemoryMiB: 4096, DiskGiB: 40},
 	{Profile: "standard", CPUMillis: 2000, MemoryMiB: 2048, DiskGiB: 25},

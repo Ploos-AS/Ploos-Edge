@@ -15,6 +15,7 @@ type Runtime struct {
 	Images          map[string]string `json:"imageDigests"`
 	InitialLimits   map[string]Limits `json:"initialContainerLimits"`
 	FinalLimits     map[string]Limits `json:"finalContainerLimits"`
+	MetadataMissing int               `json:"metadataMissingSamples"`
 	EvidenceChanged bool              `json:"evidenceChanged"`
 }
 
@@ -23,6 +24,7 @@ type Report struct {
 	StartedAt     time.Time            `json:"startedAt"`
 	ElapsedMillis int64                `json:"elapsedMillis"`
 	SampleCount   int                  `json:"sampleCount"`
+	StopReason    string               `json:"stopReason,omitempty"`
 	Interrupted   bool                 `json:"interrupted"`
 	Config        Config               `json:"config"`
 	Host          host.Report          `json:"host"`
@@ -35,6 +37,7 @@ type Report struct {
 }
 
 type Options struct {
+	OutputDir  string
 	DiskPath   string
 	Metadata   string
 	Containers map[string]string
@@ -53,6 +56,11 @@ func Run(ctx context.Context, config Config, opts Options) (Report, error) {
 	for _, alias := range config.Containers {
 		if !ValidateCgroupPath(opts.Containers[alias]) {
 			return Report{}, invalid("select a cgroup v2 container path below /sys/fs/cgroup")
+		}
+	}
+	if opts.OutputDir != "" {
+		if err := validateOutputDir(opts.OutputDir); err != nil {
+			return Report{}, err
 		}
 	}
 	h := host.InspectLocal(ctx, opts.DiskPath)
@@ -96,10 +104,18 @@ func run(ctx context.Context, config Config, h host.Report, source sampleSource,
 				stats[metric] = a
 			}
 		}
+		if config.Active {
+			r.StopReason = safetyStop(current, config.Budget)
+			if r.StopReason != "" {
+				cancel()
+			}
+		}
 		previous = &current
 		r.SampleCount++
 		if meta := current.metadata; meta != nil {
 			r.recordMetadata(*meta)
+		} else if config.Metadata {
+			r.Runtime.MetadataMissing++
 		}
 	}
 	if ctx.Err() == nil {
@@ -125,7 +141,7 @@ collect:
 		}
 	}
 	r.Interrupted = ctx.Err() != nil
-	if !r.Interrupted {
+	if !r.Interrupted && r.StopReason == "" {
 		measure(time.Now())
 	}
 	r.ElapsedMillis = time.Since(r.StartedAt).Milliseconds()
@@ -144,10 +160,13 @@ collect:
 			r.Missing = append(r.Missing, name)
 		}
 	}
+	if r.Runtime.MetadataMissing > 0 {
+		r.Missing = append(r.Missing, "runtime.metadata")
+	}
 	if config.Active && r.Workload.Latency.Count == 0 {
 		r.Missing = append(r.Missing, "http.latency")
 	}
-	if config.Active && (config.Scenario == "startup" || config.Scenario == "restart") && r.Workload.ReadyMillis == nil {
+	if config.Active && (readinessScenario(config.Scenario)) && r.Workload.ReadyMillis == nil {
 		r.Missing = append(r.Missing, "http.readiness")
 	}
 	slices.Sort(r.Missing)
@@ -172,4 +191,23 @@ func (r *Report) recordMetadata(meta RuntimeMetadata) {
 		}
 		r.Runtime.Images[alias] = container.ImageDigest
 	}
+}
+
+func safetyStop(current snapshot, budget Budget) string {
+	for _, floor := range []struct {
+		metric string
+		limit  *float64
+	}{
+		{"host.memoryAvailable", budget.MinAvailableMiB},
+		{"filesystem.free", budget.MinFreeDiskMiB},
+	} {
+		if floor.limit == nil {
+			continue
+		}
+		value, ok := current.gauges[floor.metric]
+		if !ok || value < *floor.limit {
+			return "active workload stopped: safety floor unavailable or crossed for " + floor.metric
+		}
+	}
+	return ""
 }

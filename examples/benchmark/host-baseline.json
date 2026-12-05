@@ -1,0 +1,6 @@
+{
+  "scenario": "host-baseline",
+  "durationMillis": 60000,
+  "intervalMillis": 1000,
+  "active": false
+}

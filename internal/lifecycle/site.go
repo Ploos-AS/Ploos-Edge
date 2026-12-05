@@ -64,7 +64,7 @@ func (s Site) target() (registry.Target, error) {
 		return registry.Target{}, fmt.Errorf("invalid deploymentProfile: expected local, vps or hybrid")
 	}
 	if _, ok := host.TargetForProfile(s.ResourceProfile); s.ResourceProfile != "" && !ok {
-		return registry.Target{}, fmt.Errorf("invalid resourceProfile: expected extreme-lite, lite, standard, plus or local-reference")
+		return registry.Target{}, fmt.Errorf("invalid resourceProfile: unknown target")
 	}
 
 	target, err := registry.NewTarget(s.Architecture, s.PlatformVersion)

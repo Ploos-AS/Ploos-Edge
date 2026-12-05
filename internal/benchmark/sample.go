@@ -28,7 +28,9 @@ func metricSpecs(c Config) map[string]metricSpec {
 	specs := map[string]metricSpec{
 		"host.cpu": {"percent", true, false}, "host.cpuSteal": {"percent", true, false},
 		"host.memoryUsed": {"MiB", false, false}, "host.memoryAvailable": {"MiB", false, false},
+		"host.swapCapacity": {"MiB", false, false}, "host.swapFree": {"MiB", false, false},
 		"host.swapUsed": {"MiB", false, false}, "host.swapIn": {"pages", true, true}, "host.swapOut": {"pages", true, true},
+		"filesystem.capacity": {"MiB", false, false}, "filesystem.utilization": {"percent", false, false},
 		"filesystem.used": {"MiB", false, false}, "filesystem.free": {"MiB", false, false},
 		"filesystem.growth": {"MiB", false, false},
 		"network.rx":        {"bytes/s", true, false}, "network.tx": {"bytes/s", true, false},
@@ -60,7 +62,9 @@ func computeSample(first, previous *snapshot, current snapshot) map[string]float
 		out = map[string]float64{}
 	}
 	if start, ok := first.gauges["filesystem.used"]; ok {
-		if used, ok := out["filesystem.used"]; ok {
+		if used, ok := out["filesystem.used"]; ok && first.identity["filesystem"] != 0 &&
+			first.identity["filesystem"] == current.identity["filesystem"] &&
+			first.gauges["filesystem.capacity"] == current.gauges["filesystem.capacity"] {
 			out["filesystem.growth"] = used - start
 		}
 	}
@@ -78,7 +82,8 @@ func computeSample(first, previous *snapshot, current snapshot) map[string]float
 	for name, v := range current.counters {
 		prior, ok := previous.counters[name]
 		scope, kind := splitMetric(name)
-		if !ok || prior > v || previous.identity[scope] != current.identity[scope] {
+		if !ok || prior > v || previous.identity[scope] != current.identity[scope] ||
+			(scope != "host" && current.identity[scope] == 0) {
 			continue
 		}
 		diff := float64(v - prior)
@@ -254,7 +259,7 @@ func (a *accumulator) add(v float64) {
 func (a accumulator) summary(spec metricSpec, expected int) Summary {
 	s := Summary{Unit: spec.unit, Count: a.count, Missing: expected - a.count}
 	if a.count > 0 {
-		mean := a.sum / float64(a.count)
+		mean := min(a.max, max(a.min, a.sum/float64(a.count)))
 		s.Min, s.Max, s.Average = &a.min, &a.max, &mean
 		if spec.sum {
 			s.Total = &a.sum

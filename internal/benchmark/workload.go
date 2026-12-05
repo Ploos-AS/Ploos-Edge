@@ -132,7 +132,7 @@ func executeWorkload(ctx context.Context, start time.Time, config Config, endpoi
 	ticker := time.NewTicker(time.Duration(config.RequestIntervalMillis) * time.Millisecond)
 	defer ticker.Stop()
 	defer endpoint.client.CloseIdleConnections()
-	readiness := config.Scenario == "startup" || config.Scenario == "restart"
+	readiness := readinessScenario(config.Scenario)
 	var latencies []float64
 	var stats accumulator
 	for ctx.Err() == nil && out.Attempts < config.RequestLimit {
@@ -176,6 +176,10 @@ func executeWorkload(ctx context.Context, start time.Time, config Config, endpoi
 		out.Latency.P50, out.Latency.P95 = &p50, &p95
 	}
 	return out
+}
+
+func readinessScenario(scenario string) bool {
+	return scenario == "startup" || scenario == "restart" || scenario == "recovery"
 }
 
 func nearestRank(sorted []float64, percentile int) float64 {

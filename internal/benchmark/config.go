@@ -46,6 +46,7 @@ type Config struct {
 	Scenario              string               `json:"scenario"`
 	DurationMillis        int64                `json:"durationMillis"`
 	IntervalMillis        int64                `json:"intervalMillis"`
+	DeploymentProfile     string               `json:"deploymentProfile,omitempty"`
 	ResourceProfile       string               `json:"resourceProfile,omitempty"`
 	Fixture               string               `json:"fixtureRevision,omitempty"`
 	Active                bool                 `json:"active"`
@@ -64,6 +65,7 @@ type Config struct {
 var scenarios = []string{
 	"host-baseline", "idle-stack", "startup", "http-dashboard",
 	"concurrent-dashboard", "feed-refresh", "restart", "stability",
+	"base-platform", "awareness", "combined", "resource-exhaustion", "recovery",
 }
 
 func (c Config) Validate() error {
@@ -77,13 +79,24 @@ func (c Config) Validate() error {
 	if c.Fixture != "" && !token.MatchString(c.Fixture) {
 		return fmt.Errorf("invalid fixture revision")
 	}
-	if _, ok := host.TargetForProfile(c.ResourceProfile); !ok && c.ResourceProfile != "" {
-		return fmt.Errorf("unknown resource profile")
+	if c.DeploymentProfile != "" && c.DeploymentProfile != "local" && c.DeploymentProfile != "vps" {
+		return fmt.Errorf("benchmark deployment profile must be local or vps")
+	}
+	if c.ResourceProfile != "" {
+		target, ok := host.TargetForProfile(c.ResourceProfile)
+		if !ok || (c.DeploymentProfile == "vps" && target.Reference != "") ||
+			(c.DeploymentProfile == "local" && target.Reference == "") {
+			return fmt.Errorf("unknown resource profile or incompatible deployment profile")
+		}
 	}
 	if c.Active {
+		if c.Budget.MinAvailableMiB == nil || *c.Budget.MinAvailableMiB <= 0 ||
+			c.Budget.MinFreeDiskMiB == nil || *c.Budget.MinFreeDiskMiB <= 0 {
+			return fmt.Errorf("active workloads require positive available memory and free disk safety floors")
+		}
 		switch c.Scenario {
-		case "host-baseline", "idle-stack":
-			return fmt.Errorf("baseline and idle scenarios only support observation")
+		case "host-baseline", "idle-stack", "feed-refresh", "resource-exhaustion":
+			return fmt.Errorf("this scenario only supports observation")
 		case "concurrent-dashboard":
 			if c.Concurrency < 2 {
 				return fmt.Errorf("concurrent dashboard requires at least two users")
@@ -109,14 +122,16 @@ func (c Config) Validate() error {
 			return fmt.Errorf("invalid or duplicate container alias")
 		}
 	}
+	seen := map[string]bool{}
 	for _, module := range c.Declared {
 		if !token.MatchString(module.ID) || !token.MatchString(module.Version) ||
-			module.Minimum.CPU <= 0 || module.Minimum.Memory <= 0 || module.Minimum.Storage < 0 {
+			seen[module.ID] || module.Minimum.CPU <= 0 || module.Minimum.Memory <= 0 || !validResources(module.Minimum) {
 			return fmt.Errorf("invalid module declaration")
 		}
+		seen[module.ID] = true
 	}
 	for _, r := range []*lifecycle.Resources{c.Headroom, c.SiteCapacity} {
-		if r != nil && (r.CPU < 0 || r.Memory < 0 || r.Storage < 0) {
+		if r != nil && !validResources(*r) {
 			return fmt.Errorf("invalid site capacity or headroom")
 		}
 	}
@@ -136,4 +151,9 @@ func (b Budget) validate() error {
 		return fmt.Errorf("host CPU percentage budget cannot exceed 100")
 	}
 	return nil
+}
+
+func validResources(r lifecycle.Resources) bool {
+	const limit = 1 << 40
+	return r.CPU >= 0 && r.CPU <= limit && r.Memory >= 0 && r.Memory <= limit && r.Storage >= 0 && r.Storage <= limit
 }

@@ -2,6 +2,8 @@
 
 Qualify a specific combination of deployment environment, architecture, resource profile, bundle and workload on disposable hosts. Use synthetic fixtures and dedicated credentials. Run the reference stack through its documented entry points. Exercise module workloads only through existing isolated integration tests where available. Record production module lifecycle cases as blocked pending the Ploos Deploy capabilities described in the [adapter contract](ploos-deploy-adapter.md).
 
+Use the [Resource Benchmark Toolkit](resource-benchmark.md) to collect bounded local reports and record the target-specific checks alongside them.
+
 ## Matrix and run preparation
 
 - Run the Debian 13 amd64 baseline on the N150 reference host and another physical x86-64 host. Test Debian 13 arm64 separately with native pinned images.
