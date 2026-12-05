@@ -1,6 +1,6 @@
 # Deployment design
 
-The target is a Debian 13 host with Docker Engine, Docker Compose and Ethernet. Caddy handles application ingress and TLS. Deployment uses standard Compose lifecycle commands and targets one appliance at a time.
+The target is a Debian 13 host with Docker Engine, Docker Compose and Ethernet. Caddy handles application ingress and TLS. Deployment uses standard Compose lifecycle commands and targets one appliance at a time. See [Deployment and Resource Profiles v0.1](deployment-profiles.md) for local, VPS and hybrid placement, and the [qualification plan](deployment-qualification.md) for the remaining validation.
 
 ## Planned workflow
 

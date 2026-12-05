@@ -34,6 +34,7 @@ Install, enable and upgrade check the target architecture and platform version, 
 The site input file is JSON. Use the [test fixture](../internal/lifecycle/testdata/site.json) as a structural example. It declares:
 
 - An `architecture` and `platformVersion` matching the appliance.
+- Optional `deploymentProfile` and `resourceProfile` labels from the [profile definitions](deployment-profiles.md#site-input-validation).
 - A `capacity` budget in `cpuMillis`, `memoryMiB` and `storageMiB`, available to managed modules after reserving resources for the appliance baseline, backups and retained data.
 - Optional per-module `bindings` with `configurationReferences` and `secretReferences`. Values must be opaque `config:handle` and `secret:handle` references. Supply actual settings and credentials to the site's deployment provider separately.
 - Optional `reservedRoutes` with a `host` label and `pathPrefix` for additional site routes.
