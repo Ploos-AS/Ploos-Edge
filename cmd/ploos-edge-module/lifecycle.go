@@ -10,6 +10,7 @@ import (
 	"os"
 	"slices"
 
+	"github.com/Ploos-AS/Ploos-Edge/internal/deployadapter"
 	"github.com/Ploos-AS/Ploos-Edge/internal/lifecycle"
 	"github.com/Ploos-AS/Ploos-Edge/internal/registry"
 )
@@ -23,13 +24,31 @@ func runLifecycle(args []string, stdout, stderr io.Writer) int {
 	var roots []string
 	var sitePath string
 	var jsonOutput bool
-	if command == "plan" {
+	var trust deployadapter.Trust
+	var expected string
+	planning := command == "plan" || command == "deploy-preview"
+	if planning {
 		flags.Func("dir", "local registry directory (repeatable)", func(value string) error {
 			roots = append(roots, value)
 			return nil
 		})
 		flags.StringVar(&sitePath, "site", "", "site inputs JSON")
-		flags.BoolVar(&jsonOutput, "json", false, "render JSON plan")
+		if command == "plan" {
+			flags.BoolVar(&jsonOutput, "json", false, "render JSON plan")
+		}
+	}
+	if command == "deploy-preview" {
+		flags.StringVar(&trust.BundleDirectory, "bundle", "", "staged Awareness bundle directory")
+		flags.StringVar(&trust.BundleLockSHA256, "bundle-sha256", "", "independently approved artifact-lock SHA-256")
+		flags.StringVar(&trust.Executable, "deploy-bin", "", "absolute path to the pinned Deploy executable")
+		flags.StringVar(&trust.ExecutableSHA256, "deploy-sha256", "", "independently approved Deploy executable SHA-256")
+		flags.Func("expect-sha256", "review checksum to revalidate", func(value string) error {
+			if value == "" {
+				return errors.New("expected review checksum must not be empty")
+			}
+			expected = value
+			return nil
+		})
 	}
 	if err := flags.Parse(args[1:]); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
@@ -41,21 +60,34 @@ func runLifecycle(args []string, stdout, stderr io.Writer) int {
 	required, maximum := 0, 0
 	if command == "inspect-state" {
 		required, maximum = 1, 1
-	} else if command == "plan" {
+	} else if planning {
 		required, maximum = 2, 3
 	}
 	request := lifecycle.Request{Operation: lifecycle.Operation(flags.Arg(0)), ModuleID: flags.Arg(1), Version: flags.Arg(2)}
 	if flags.NArg() < required || flags.NArg() > maximum || *directory == "" ||
-		(command == "plan" && (len(roots) == 0 || sitePath == "" || !request.Operation.Valid())) {
+		(planning && (len(roots) == 0 || sitePath == "" || !request.Operation.Valid())) ||
+		(command == "deploy-preview" && (trust.BundleDirectory == "" || trust.BundleLockSHA256 == "" ||
+			trust.Executable == "" || trust.ExecutableSHA256 == "")) {
 		flags.Usage()
 		return 2
 	}
 
 	state, err := (lifecycle.Store{Directory: *directory}).Read()
 	if err == nil {
-		if command == "plan" {
+		switch command {
+		case "plan":
 			err = planLifecycle(state, sitePath, roots, request, jsonOutput, stdout)
-		} else {
+		case "deploy-preview":
+			var plan lifecycle.Plan
+			plan, err = buildLifecyclePlan(state, sitePath, roots, request)
+			if err == nil {
+				var review deployadapter.Review
+				review, err = (deployadapter.Adapter{Trust: trust}).Preview(context.Background(), plan, expected)
+				if err == nil {
+					err = writeJSON(stdout, review)
+				}
+			}
+		default:
 			err = queryState(state, command, flags.Arg(0), stdout)
 		}
 	}
@@ -94,31 +126,35 @@ func queryState(state lifecycle.Inventory, command, id string, out io.Writer) er
 	return fmt.Errorf("unsupported state command %q", command)
 }
 
-func planLifecycle(state lifecycle.Inventory, sitePath string, roots []string, request lifecycle.Request, asJSON bool, out io.Writer) error {
+func buildLifecyclePlan(state lifecycle.Inventory, sitePath string, roots []string, request lifecycle.Request) (lifecycle.Plan, error) {
 	if err := state.CheckReady(); err != nil {
-		return err
+		return lifecycle.Plan{}, err
 	}
 	info, err := os.Stat(sitePath)
 	if err != nil {
-		return err
+		return lifecycle.Plan{}, err
 	}
 	if !info.Mode().IsRegular() {
-		return fmt.Errorf("site inputs must be a regular file")
+		return lifecycle.Plan{}, fmt.Errorf("site inputs must be a regular file")
 	}
 	file, err := os.Open(sitePath)
 	if err != nil {
-		return err
+		return lifecycle.Plan{}, err
 	}
 	defer file.Close()
 	site, err := lifecycle.ReadSite(file)
 	if err != nil {
-		return err
+		return lifecycle.Plan{}, err
 	}
 	catalog, err := registry.Load(roots)
 	if err != nil {
-		return err
+		return lifecycle.Plan{}, err
 	}
-	p, err := lifecycle.BuildPlan(context.Background(), catalog, state, site, request, nil)
+	return lifecycle.BuildPlan(context.Background(), catalog, state, site, request, nil)
+}
+
+func planLifecycle(state lifecycle.Inventory, sitePath string, roots []string, request lifecycle.Request, asJSON bool, out io.Writer) error {
+	p, err := buildLifecyclePlan(state, sitePath, roots, request)
 	if err != nil {
 		return err
 	}
