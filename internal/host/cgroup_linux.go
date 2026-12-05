@@ -10,45 +10,13 @@ import (
 )
 
 func inspectCgroup(r *Report, read fileReader) {
-	membership := strings.TrimSpace(read.text("/proc/self/cgroup"))
-	var group string
-	for _, line := range strings.Split(membership, "\n") {
-		if path, ok := strings.CutPrefix(line, "0::"); ok {
-			group = path
-			break
-		}
-	}
-	if group == "" {
-		if membership != "" {
-			r.CgroupVersion = value(1)
-		}
-		clearEffective(r)
-		return
-	}
-	r.CgroupVersion = value(2)
-	if len(group) > 4096 || strings.Count(group, "/") > 128 || !filepath.IsAbs(group) || filepath.Clean(group) != group {
-		clearEffective(r)
-		return
-	}
-	var mount string
-	hybrid := false
-	for _, line := range strings.Split(read.text("/proc/self/mountinfo"), "\n") {
-		before, after, ok := strings.Cut(line, " - ")
-		fields, fs := strings.Fields(before), strings.Fields(after)
-		if !ok || len(fields) < 6 || len(fs) < 3 {
-			continue
-		}
-		if fs[0] == "cgroup" {
-			hybrid = true
-		}
-		if fs[0] == "cgroup2" && fields[3] == "/" && filepath.IsAbs(fields[4]) &&
-			filepath.Clean(fields[4]) == fields[4] && !strings.Contains(fields[4], `\`) {
-			mount = fields[4]
-		}
+	mount, group, version := cgroupLocation(read)
+	if version != 0 {
+		r.CgroupVersion = value(version)
 	}
 	// A namespaced subtree may look like a root mount but expose limit files.
 	// Its hidden ancestors cannot be included in a complete effective budget.
-	if mount == "" || hybrid || read.text(filepath.Join(mount, "cpu.max")) != "" ||
+	if mount == "" || read.text(filepath.Join(mount, "cpu.max")) != "" ||
 		read.text(filepath.Join(mount, "memory.max")) != "" {
 		clearEffective(r)
 		return
@@ -122,4 +90,53 @@ func memoryLimit(raw string) (*int64, bool) {
 	}
 	limit := number(raw)
 	return limit, limit != nil
+}
+
+// ProcessCgroup returns the visible unified cgroup directory for this process.
+func ProcessCgroup() string {
+	mount, group, _ := cgroupLocation(readBounded)
+	if mount == "" {
+		return ""
+	}
+	return filepath.Join(mount, group)
+}
+
+func cgroupLocation(read fileReader) (string, string, int) {
+	membership := strings.TrimSpace(read.text("/proc/self/cgroup"))
+	var group string
+	for _, line := range strings.Split(membership, "\n") {
+		if path, ok := strings.CutPrefix(line, "0::"); ok {
+			group = path
+			break
+		}
+	}
+	if group == "" {
+		if membership != "" {
+			return "", "", 1
+		}
+		return "", "", 0
+	}
+	if len(group) > 4096 || strings.Count(group, "/") > 128 || !filepath.IsAbs(group) || filepath.Clean(group) != group {
+		return "", "", 2
+	}
+	var mount string
+	hybrid := false
+	for _, line := range strings.Split(read.text("/proc/self/mountinfo"), "\n") {
+		before, after, ok := strings.Cut(line, " - ")
+		fields, fs := strings.Fields(before), strings.Fields(after)
+		if !ok || len(fields) < 6 || len(fs) < 3 {
+			continue
+		}
+		if fs[0] == "cgroup" {
+			hybrid = true
+		}
+		if fs[0] == "cgroup2" && fields[3] == "/" && filepath.IsAbs(fields[4]) &&
+			filepath.Clean(fields[4]) == fields[4] && !strings.Contains(fields[4], `\`) {
+			mount = fields[4]
+		}
+	}
+	if hybrid {
+		return "", "", 2
+	}
+	return mount, group, 2
 }

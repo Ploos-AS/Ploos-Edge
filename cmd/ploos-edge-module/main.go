@@ -29,6 +29,8 @@ const usage = `Usage: ploos-edge-module validate MANIFEST.yaml [MANIFEST.yaml ..
                                   --deploy-bin FILE --deploy-sha256 HEX [--state-dir DIR]
                                   [--expect-sha256 HEX] OPERATION ID [VERSION]
 
+Run ploos-edge-module benchmark --help for resource benchmark commands.
+
 Repeat --dir to combine multiple local registry directories.`
 
 func main() {
@@ -45,6 +47,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return 2
 	}
 	switch args[0] {
+	case "benchmark":
+		return runBenchmark(args[1:], stdout, stderr)
 	case "host":
 		return runHost(args[1:], stdout, stderr)
 	case "list-installed", "inspect-state", "validate-state", "export-state", "plan", "deploy-preview":

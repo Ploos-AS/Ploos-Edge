@@ -27,10 +27,19 @@ type probes struct {
 }
 
 func Inspect(ctx context.Context, path string) Report {
-	return inspect(ctx, path, probes{
-		read: readBounded, filesystem: filesystem, docker: inspectDocker, namespaces: namespaces,
+	return inspect(ctx, path, localProbes(inspectDocker))
+}
+
+// InspectLocal reads host metadata without connecting to the container runtime.
+func InspectLocal(ctx context.Context, path string) Report {
+	return inspect(ctx, path, localProbes(func(context.Context, *Report) {}))
+}
+
+func localProbes(docker func(context.Context, *Report)) probes {
+	return probes{
+		read: readBounded, filesystem: InspectFilesystem, docker: docker, namespaces: namespaces,
 		compose: composePlugin, affinity: runtime.NumCPU(), arch: kernelArchitecture(),
-	})
+	}
 }
 
 func inspect(ctx context.Context, path string, p probes) Report {
@@ -119,7 +128,7 @@ func readBounded(path string) (string, bool) {
 	return string(data), true
 }
 
-func filesystem(path string) Filesystem {
+func InspectFilesystem(path string) Filesystem {
 	result := Filesystem{Path: path}
 	var stat syscall.Statfs_t
 	if syscall.Statfs(path, &stat) == nil && stat.Bsize > 0 {
@@ -127,6 +136,9 @@ func filesystem(path string) Filesystem {
 		if stat.Blocks <= uint64(math.MaxInt64)/blockSize && stat.Bavail <= stat.Blocks {
 			result.TotalBytes = value(int64(stat.Blocks * blockSize))
 			result.FreeBytes = value(int64(stat.Bavail * blockSize))
+			if stat.Bfree <= stat.Blocks {
+				result.UsedBytes = value(int64((stat.Blocks - stat.Bfree) * blockSize))
+			}
 		}
 	}
 	return result

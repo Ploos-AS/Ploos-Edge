@@ -4,6 +4,8 @@
 
 ### Added
 
+- Resource Benchmark Toolkit v0.1 with finite Linux sampling, approved loopback fixtures, versioned reports, budget evaluation and seven provisional targets.
+
 - Host Inspection and Resource Admission v0.1 with read-only Linux probes, cgroup-aware budgets, joint module assessment and optional lifecycle plan diagnostics.
 
 - Deployment and Resource Profiles v0.1 with profile label validation, compatibility and security guidance, and a workload qualification plan.

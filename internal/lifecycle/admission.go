@@ -69,7 +69,7 @@ func Assess(catalog *registry.Registry, site Site, report host.Report, requests 
 		SiteCapacity: site.Capacity, Headroom: site.Headroom, Host: report,
 		Modules: []ModuleRequirement{}, ResourceConflicts: []string{}, Unsupported: []string{},
 		Conditions: []string{}, Unknown: []string{},
-		Observed: AvailableResources{report.EffectiveCPUMillis, toMiB(report.EffectiveAvailable), toMiB(report.Filesystem.FreeBytes)},
+		Observed: observedResources(report),
 	}
 	a.checkHost(site)
 	seen := map[string]bool{}
@@ -122,6 +122,34 @@ func Assess(catalog *registry.Registry, site Site, report host.Report, requests 
 		a.Conditions = append(a.Conditions, "available memory falls short when declared recommendations are included")
 	}
 	return a.finish(), nil
+}
+
+// AssessResources applies the same resource checks as admission to an already
+// resolved aggregate requirement. Full admission also checks the module closure,
+// deployment capabilities and compatibility.
+func AssessResources(total Resources, site Site, report host.Report) (conflicts, unknown []string) {
+	a := Assessment{Observed: observedResources(report)}
+	if site.Headroom == nil {
+		a.Unknown = append(a.Unknown, "host headroom reservations undeclared")
+	}
+	a.Available = resourceAvailability(a.Observed, site)
+	a.checkResources(total, site)
+	return a.ResourceConflicts, a.Unknown
+}
+
+func observedResources(report host.Report) AvailableResources {
+	return AvailableResources{report.EffectiveCPUMillis, toMiB(report.EffectiveAvailable), toMiB(report.Filesystem.FreeBytes)}
+}
+
+func resourceAvailability(observed AvailableResources, site Site) AvailableResources {
+	if site.Headroom == nil {
+		return AvailableResources{}
+	}
+	return AvailableResources{
+		afterReservation(observed.CPU, site.Headroom.CPU, site.Capacity.CPU),
+		afterReservation(observed.Memory, site.Headroom.Memory, site.Capacity.Memory),
+		afterReservation(observed.Storage, site.Headroom.Storage, site.Capacity.Storage),
+	}
 }
 
 func toMiB(bytes *int64) *int64 {
@@ -180,13 +208,9 @@ func (a *Assessment) checkHost(site Site) {
 	}
 	if site.Headroom == nil {
 		a.Unknown = append(a.Unknown, "host headroom reservations undeclared")
-	} else {
-		a.Available = AvailableResources{
-			afterReservation(a.Observed.CPU, site.Headroom.CPU, site.Capacity.CPU),
-			afterReservation(a.Observed.Memory, site.Headroom.Memory, site.Capacity.Memory),
-			afterReservation(a.Observed.Storage, site.Headroom.Storage, site.Capacity.Storage),
-		}
 	}
+	a.Available = resourceAvailability(a.Observed, site)
+
 }
 
 func (a *Assessment) checkCapability(owner, capability string) {

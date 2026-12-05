@@ -24,7 +24,9 @@ Figures are provisioned host or guest capacity, measured before OS and runtime o
 | `lite` | 1 vCPU | 1 GiB | 15 GiB |
 | `standard` | 2 vCPU | 2 GiB | 25 GiB |
 | `plus` | 4 vCPU | 4 GiB | 40 GiB |
+| `n150-8g` | Intel N150 | 8 GiB | 256 GiB SSD |
 | `local-reference` | Intel N150 | 16 GiB | 256 GiB SSD |
+| `n150-32g` | Intel N150 | 32 GiB | 256 GiB SSD |
 
 Intel N150 is the primary physical reference. Any candidate host can qualify through the same tests. A VPS disk allowance includes the OS, images, writable layers, data, logs and working space. The existing reference installer requires 1 GiB of available RAM and 10 GiB of free space on the relevant filesystems. Small targets may fail those checks. Record the failure as a qualification blocker and keep the existing installer gates in place.
 
