@@ -49,6 +49,8 @@ The [upstream hash list](../modules/awareness/0.1.0/upstream.sha256) covers the 
 
 Keep license and notice files with any redistributed artifacts and review exact image layers, extensions, dependencies and corresponding source obligations before distribution. [Awareness third-party licensing review](https://github.com/Ploos-AS/Ploos-Awareness/blob/b784a96b3e9bf0d9a49b70c03132f8f95f1eb901/docs/third-party-licensing.md)
 
+The [host assessment](host-inspection.md) can report the pinned release budget and optional feed egress. The release does not declare a structured recommended memory value or VPS compatibility. Review those separately during qualification.
+
 ## N150 pilot and troubleshooting
 
 The original Awareness pilot configuration uses Debian 13, an Intel N150, 16 GiB RAM, 1 TB NVMe and Ethernet. Validate the workload independently on the 256 GiB SSD target in the [deployment and resource profiles](deployment-profiles.md). Use Docker Engine 28 or newer and Compose 2.24.4 or newer for the overlay merge tags. Allow the baseline Edge budget plus 2 vCPU, 2 GiB RAM and 5 GiB of module storage as an initial small-site estimate. Add separate space for backups and allow for feed growth. Stage exact amd64 images and verify local DNS, CA trust, port availability and backup recovery before the pilot. Production deployment awaits upstream lifecycle support and physical hardware validation.

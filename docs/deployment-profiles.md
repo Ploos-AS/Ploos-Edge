@@ -28,6 +28,8 @@ Figures are provisioned host or guest capacity, measured before OS and runtime o
 
 Intel N150 is the primary physical reference. Any candidate host can qualify through the same tests. A VPS disk allowance includes the OS, images, writable layers, data, logs and working space. The existing reference installer requires 1 GiB of available RAM and 10 GiB of free space on the relevant filesystems. Small targets may fail those checks. Record the failure as a qualification blocker and keep the existing installer gates in place.
 
+The [host inspector](host-inspection.md) can suggest a resource profile from visible effective capacity and report admission against explicit site budgets and reservations.
+
 ### Site input validation
 
 The existing module planner accepts optional `deploymentProfile` and `resourceProfile` string labels in site JSON. Use the identifiers above or omit the corresponding label. Empty values are treated as omitted. Existing site files remain valid. Labels are included in the site fingerprint when supplied with a nonempty value. Architecture and explicit `capacity` retain their own fields. A tier never populates the capacity budget automatically or certifies host fit. See [site inputs](module-lifecycle.md#planning-rules).

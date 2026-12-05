@@ -28,6 +28,8 @@ Resolution rejects conflicts declared in either direction between selected modul
 
 Complete registry validation checks that a solution exists for every version on each declared architecture without selecting a platform version. Release versions must resolve using other release versions. Illustrative graphs can include illustrative dependencies for validation purposes. A site-specific resolution applies the requested target platform version and excludes all illustrative entries.
 
+The [host assessment](host-inspection.md) resolves all explicitly requested modules jointly, deduplicates required dependencies and keeps exact request pins fixed. Optional dependencies remain separate from the required graph.
+
 ## Ploos Deploy boundary
 
 Use the [CLI](module-cli.md) or JSON export to review a catalog and resolve a candidate dependency set. Ploos Deploy remains responsible for deployment authorization, artifact staging and verification, rendering Compose configuration, site-wide compatibility and conflicts with already-installed modules, and applying bundles. Registry checksums identify the scanned manifest bytes. They do not authenticate publishers or verify referenced artifacts and container images.

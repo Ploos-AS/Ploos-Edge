@@ -55,6 +55,10 @@ Use the reference catalog from the repository root.
 
 A compatible illustrative declaration still reports `installable=false`. The `resolve` command requires release declarations for the requested module and its dependencies.
 
+## Host commands
+
+Use `host inspect [--disk-path PATH] [--json]` to inspect a Linux host and `host assess --dir DIR --site FILE [--disk-path PATH] [--json] ID[@VERSION]...` to assess a module set. See [host inspection and admission](host-inspection.md) for inputs, report states, and exit codes.
+
 ## Lifecycle commands
 
 Store queries read the Linux inventory directory. Planning also takes the repeatable registry `--dir` flag and a site input file.

@@ -35,10 +35,23 @@ type requirement struct {
 }
 
 type bundle struct {
-	entry          *registry.Entry
-	Resources      Resources
-	Conflicts      []string
-	Dependencies   []struct{ ID string }
+	entry        *registry.Entry
+	Resources    Resources
+	Conflicts    []string
+	Dependencies []DependencyRequirement
+	Admission    struct {
+		RecommendedMemoryMiB     *int64
+		DeploymentProfiles       []string
+		RequiredHostCapabilities []string
+		OptionalDependencies     []DependencyRequirement
+	}
+	NetworkAccess struct {
+		Egress []struct {
+			Scope, Host, Protocol string
+			Port                  int
+			Required              bool
+		}
+	}
 	Configuration  []requirement
 	Secrets        []requirement
 	PersistentData []struct{ ID, Path string }

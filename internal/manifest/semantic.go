@@ -5,6 +5,7 @@ import (
 	"net"
 	"net/netip"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -12,10 +13,15 @@ import (
 // Only fields used by cross-field rules are projected here. The schema
 // validates the full document before it reaches this stage.
 type declarations struct {
-	ID             string
-	Version        string
-	Status         string
-	Dependencies   []struct{ ID string }
+	ID           string
+	Version      string
+	Status       string
+	Dependencies []struct{ ID string }
+	Resources    struct{ MemoryMiB int64 }
+	Admission    struct {
+		RecommendedMemoryMiB int64
+		OptionalDependencies []struct{ ID string }
+	}
 	Conflicts      []string
 	Images         []struct{ Service, Reference string }
 	ComposeFiles   []string
@@ -60,6 +66,18 @@ func (m declarations) validate() error {
 	for i, conflict := range m.Conflicts {
 		if conflict == m.ID || dependencies[conflict] {
 			return fmt.Errorf("/conflicts/%d: cannot conflict with this module or a declared dependency", i)
+		}
+	}
+
+	if m.Admission.RecommendedMemoryMiB != 0 && m.Admission.RecommendedMemoryMiB < m.Resources.MemoryMiB {
+		return fmt.Errorf("/admission/recommendedMemoryMiB: must be at least resources.memoryMiB")
+	}
+	for i, dep := range m.Admission.OptionalDependencies {
+		if dep.ID == m.ID || slices.Contains(m.Conflicts, dep.ID) {
+			return fmt.Errorf("/admission/optionalDependencies/%d/id: cannot reference this module or a conflict", i)
+		}
+		if err := dependencies.add(dep.ID, field("admission/optionalDependencies", i, "id")); err != nil {
+			return err
 		}
 	}
 

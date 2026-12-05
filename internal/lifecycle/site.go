@@ -38,6 +38,7 @@ type Site struct {
 	Architecture      string              `json:"architecture"`
 	PlatformVersion   string              `json:"platformVersion"`
 	Capacity          Resources           `json:"capacity"`
+	Headroom          *Resources          `json:"hostHeadroom,omitempty"`
 	Bindings          map[string]Bindings `json:"bindings"`
 	ReservedRoutes    []Route             `json:"reservedRoutes"`
 }
@@ -73,6 +74,9 @@ func (s Site) target() (registry.Target, error) {
 	}
 	if s.Capacity.CPU <= 0 || s.Capacity.Memory <= 0 || s.Capacity.Storage < 0 {
 		return registry.Target{}, fmt.Errorf("site capacity requires positive CPU and memory budgets and nonnegative storage")
+	}
+	if s.Headroom != nil && (s.Headroom.CPU < 0 || s.Headroom.Memory < 0 || s.Headroom.Storage < 0) {
+		return registry.Target{}, fmt.Errorf("hostHeadroom requires nonnegative CPU, memory and storage reservations")
 	}
 	for _, id := range slices.Sorted(maps.Keys(s.Bindings)) {
 		if !validID(id) {

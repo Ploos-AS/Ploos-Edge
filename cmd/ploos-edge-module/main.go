@@ -21,7 +21,10 @@ const usage = `Usage: ploos-edge-module validate MANIFEST.yaml [MANIFEST.yaml ..
        ploos-edge-module inspect-state [--state-dir DIR] ID
        ploos-edge-module validate-state [--state-dir DIR]
        ploos-edge-module export-state [--state-dir DIR]
-       ploos-edge-module plan --dir DIR --site FILE [--state-dir DIR] [--json] OPERATION ID [VERSION]
+       ploos-edge-module host inspect [--disk-path PATH] [--json]
+       ploos-edge-module host assess --dir DIR --site FILE [--disk-path PATH] [--json] ID[@VERSION]...
+       ploos-edge-module plan --dir DIR --site FILE [--state-dir DIR] [--json]
+                              [--host-check --disk-path PATH] OPERATION ID [VERSION]
        ploos-edge-module deploy-preview --dir DIR --site FILE --bundle DIR --bundle-sha256 HEX
                                   --deploy-bin FILE --deploy-sha256 HEX [--state-dir DIR]
                                   [--expect-sha256 HEX] OPERATION ID [VERSION]
@@ -42,6 +45,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return 2
 	}
 	switch args[0] {
+	case "host":
+		return runHost(args[1:], stdout, stderr)
 	case "list-installed", "inspect-state", "validate-state", "export-state", "plan", "deploy-preview":
 		return runLifecycle(args, stdout, stderr)
 	case "validate":
