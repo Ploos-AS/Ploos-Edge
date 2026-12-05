@@ -7,6 +7,7 @@ import (
 	"regexp"
 	"slices"
 
+	"github.com/Ploos-AS/Ploos-Edge/internal/host"
 	"github.com/Ploos-AS/Ploos-Edge/internal/registry"
 )
 
@@ -62,9 +63,7 @@ func (s Site) target() (registry.Target, error) {
 	default:
 		return registry.Target{}, fmt.Errorf("invalid deploymentProfile: expected local, vps or hybrid")
 	}
-	switch s.ResourceProfile {
-	case "", "extreme-lite", "lite", "standard", "plus", "local-reference":
-	default:
+	if _, ok := host.TargetForProfile(s.ResourceProfile); s.ResourceProfile != "" && !ok {
 		return registry.Target{}, fmt.Errorf("invalid resourceProfile: expected extreme-lite, lite, standard, plus or local-reference")
 	}
 

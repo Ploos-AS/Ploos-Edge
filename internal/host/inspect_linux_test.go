@@ -30,7 +30,7 @@ func fixture(memoryMiB, cpus, diskGiB int64, arch, product string) (probes, map[
 	return probes{
 		read: func(path string) (string, bool) { text, ok := files[path]; return text, ok },
 		filesystem: func(path string) Filesystem {
-			return Filesystem{path, value(diskGiB << 30), value((diskGiB - 2) << 30)}
+			return Filesystem{Path: path, TotalBytes: value(diskGiB << 30), FreeBytes: value((diskGiB - 2) << 30)}
 		},
 		docker:     func(_ context.Context, r *Report) { r.Docker = Available },
 		namespaces: func() Status { return Available },
@@ -111,7 +111,9 @@ func TestAncestorCgroupRestrictions(t *testing.T) {
 
 func TestLowDiskAndMissingRuntime(t *testing.T) {
 	p, _ := fixture(768, 1, 10, "amd64", "KVM")
-	p.filesystem = func(path string) Filesystem { return Filesystem{path, value(int64(10 << 30)), value(int64(8 << 20))} }
+	p.filesystem = func(path string) Filesystem {
+		return Filesystem{Path: path, TotalBytes: value(int64(10 << 30)), FreeBytes: value(int64(8 << 20))}
+	}
 	path := filepath.Join(t.TempDir(), "missing.sock")
 	p.docker = func(ctx context.Context, r *Report) { probeDocker(ctx, path, r) }
 	p.compose = func() Status { return Unknown }
