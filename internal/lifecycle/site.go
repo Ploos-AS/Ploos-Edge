@@ -33,11 +33,13 @@ type Bindings struct {
 }
 
 type Site struct {
-	Architecture    string              `json:"architecture"`
-	PlatformVersion string              `json:"platformVersion"`
-	Capacity        Resources           `json:"capacity"`
-	Bindings        map[string]Bindings `json:"bindings"`
-	ReservedRoutes  []Route             `json:"reservedRoutes"`
+	DeploymentProfile string              `json:"deploymentProfile,omitempty"`
+	ResourceProfile   string              `json:"resourceProfile,omitempty"`
+	Architecture      string              `json:"architecture"`
+	PlatformVersion   string              `json:"platformVersion"`
+	Capacity          Resources           `json:"capacity"`
+	Bindings          map[string]Bindings `json:"bindings"`
+	ReservedRoutes    []Route             `json:"reservedRoutes"`
 }
 
 var httpPath = regexp.MustCompile(`^(/|(/[A-Za-z0-9_-][A-Za-z0-9._~-]*)+)$`)
@@ -54,6 +56,17 @@ func ReadSite(reader io.Reader) (Site, error) {
 }
 
 func (s Site) target() (registry.Target, error) {
+	switch s.DeploymentProfile {
+	case "", "local", "vps", "hybrid":
+	default:
+		return registry.Target{}, fmt.Errorf("invalid deploymentProfile: expected local, vps or hybrid")
+	}
+	switch s.ResourceProfile {
+	case "", "extreme-lite", "lite", "standard", "plus", "local-reference":
+	default:
+		return registry.Target{}, fmt.Errorf("invalid resourceProfile: expected extreme-lite, lite, standard, plus or local-reference")
+	}
+
 	target, err := registry.NewTarget(s.Architecture, s.PlatformVersion)
 	if err != nil {
 		return registry.Target{}, fmt.Errorf("invalid site target: %w", err)

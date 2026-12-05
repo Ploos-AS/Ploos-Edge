@@ -31,6 +31,19 @@ Every object has a closed set of properties. Fields listed as optional can be om
 | `homepage` | Optional | A link to a declared route ID plus bilingual `metadata` for the link. |
 | `documentation` | Yes | Records containing a unique `id`, bundle-relative `path`, and `language` (`en` or `nb`). |
 
+## Deployment compatibility declarations
+
+Keep `architectures` and `minimumPlatformVersion` for binary and platform compatibility. Use the existing `resources` declaration for the module's estimated minimum admission budget in millicores and MiB. Record the workload behind those estimates and distinguish measured results from provisional estimates. Put recommended CPU, memory and storage in the bundle compatibility document with the workload, concurrency and retention assumptions.
+
+Add the compatibility document to the existing `documentation` array with ID `compatibility`, its bundle-relative path and language. In that document, declare:
+
+- Supported deployment environments by profile ID (`local`, `vps`, `hybrid`), with any placement constraints and evidence. For hybrid, identify which services need to run on each site.
+- Required host capabilities beyond the platform baseline, including required devices or kernel and container capabilities and how to verify them. Declare the capability itself even when a reference host provides it. The v0.1 manifest has no dedicated host-capabilities field.
+- Optional dependencies with their module ID or external service, minimum version when applicable, enabled feature and behavior when absent. Use the existing `dependencies` array for mandatory module dependencies only. An optional dependency selected by the operator needs its own admission and access review.
+- Local egress using `networkAccess.egress` with `scope: local`, endpoint, protocol, port, `required` and purpose. Document tunnel routing, interface, subnet or site-local discovery requirements in the compatibility document. Declare inbound application access through `routes` and obtain separate approval for any public ingress.
+
+The v0.1 planner enforces its existing dependency, architecture and resource checks. Deployment review evaluates the compatibility document, approved network reachability and measured workload evidence. Existing manifests remain valid without the document. Treat undeclared compatibility as unknown when reviewing them for a new environment.
+
 ## Validation rules
 
 - Paths use forward slashes with ordinary relative segments. Absolute paths, dot segments, backslashes, globbing and URL syntax are invalid. The validator checks the spelling of paths. The deployment tool must verify their resolved destinations against the bundle or state root, including symlinks.

@@ -1,6 +1,6 @@
 # Architecture
 
-Ploos Edge is a single-appliance platform. LAN clients reach applications through Caddy on a Debian 13 host. Docker Compose runs the proxy and selected application modules. Each module declares its network access and persistent storage. Host administration and local backups remain available without vendor connectivity.
+Ploos Edge runs one appliance per host. In the local reference deployment, LAN clients reach applications through Caddy on a Debian 13 host. The [deployment and resource profiles](deployment-profiles.md) define local, private VPS and hybrid placement separately from CPU architecture, capacity and product workload. A hybrid installation consists of independently operated sites. Docker Compose runs the proxy and selected application modules. Each module declares its network access and persistent storage. Host administration and local backups remain available without vendor connectivity.
 
 The design separates versioned deployment artifacts from customer-owned state. Operators decide where their data, backups and exports reside. Normal startup, application access, local authentication and recovery must work while the WAN is unavailable. Deployment artifacts and any required trust material must be available locally for offline provisioning and recovery.
 
@@ -8,7 +8,7 @@ The design separates versioned deployment artifacts from customer-owned state. O
 
 The local registry describes available bundles. A separate lifecycle inventory records installed pins, desired and observed state, and unresolved operations. The planner combines those inputs with an explicit site capacity and reference inventory to produce read-only, digest-bound plans. Customer-owned persistent data is preserved by default.
 
-A verified Ploos Deploy adapter will handle bundle changes, recovery evidence and runtime observation. Until it exists, the lifecycle CLI can inspect state and produce blocked drafts. See the [module lifecycle design](module-lifecycle.md).
+The pinned Ploos Deploy adapter provides read-only review. A production adapter will handle bundle changes, recovery evidence and runtime observation after the upstream blockers are resolved. The lifecycle CLI can inspect state and produce blocked drafts. See the [module lifecycle design](module-lifecycle.md).
 
 ## Ploos AS ecosystem
 

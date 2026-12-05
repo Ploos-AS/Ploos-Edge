@@ -11,6 +11,8 @@ The appliance assumes that LAN clients, module containers and remote management 
 
 See the [security policy](../SECURITY.md) for vulnerability reporting.
 
+See the [VPS security model](deployment-profiles.md#vps-security-model) for hosted deployments.
+
 ## Reference stack controls
 
 Only Caddy publishes host ports, and both default to loopback. Complete Kuma's first administrator setup over a trusted connection before making the monitor reachable on a LAN. Homepage starts as a links dashboard. Keep sensitive widgets and credential-bearing integrations off the shared dashboard unless the site configures access control.

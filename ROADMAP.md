@@ -7,7 +7,8 @@
 
 ## Appliance baseline
 
-- Validate Debian 13 on reference hardware and document portability requirements.
+- Qualify the [deployment and resource profiles](docs/deployment-profiles.md) on Debian 13, including physical amd64, native arm64, and extreme-lite and lite KVM VPS guests. Publish measured results using the [qualification plan](docs/deployment-qualification.md).
+- Validate private VPS access, off-host recovery and hybrid operation during tunnel outages.
 - Define local administration, Caddy routing and the Ploos Deploy integration.
 - Publish the [module manifest contract](docs/module-system.md) and read-only validator.
 - Publish the [local module registry](docs/module-registry.md) and reference catalog.

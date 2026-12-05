@@ -51,7 +51,7 @@ Keep license and notice files with any redistributed artifacts and review exact 
 
 ## N150 pilot and troubleshooting
 
-Use the Debian 13, Intel N150, 16 GB RAM, 1 TB NVMe and Ethernet reference appliance. Use Docker Engine 28 or newer and Compose 2.24.4 or newer for the overlay merge tags. Allow the baseline Edge budget plus 2 vCPU, 2 GiB RAM and 5 GiB of module storage as an initial small-site estimate. Add separate space for backups and allow for feed growth. Stage exact amd64 images and verify local DNS, CA trust, port availability and backup recovery before the pilot. Production deployment awaits upstream lifecycle support and physical hardware validation.
+The original Awareness pilot configuration uses Debian 13, an Intel N150, 16 GiB RAM, 1 TB NVMe and Ethernet. Validate the workload independently on the 256 GiB SSD target in the [deployment and resource profiles](deployment-profiles.md). Use Docker Engine 28 or newer and Compose 2.24.4 or newer for the overlay merge tags. Allow the baseline Edge budget plus 2 vCPU, 2 GiB RAM and 5 GiB of module storage as an initial small-site estimate. Add separate space for backups and allow for feed growth. Stage exact amd64 images and verify local DNS, CA trust, port availability and backup recovery before the pilot. Production deployment awaits upstream lifecycle support and physical hardware validation.
 
 - Check DNS, CA trust and the configured HTTPS port for connection failures. An HTTP 401 from Caddy means the pilot ingress credential is required.
 - For an upstream 502, check the app project health and confirm that Caddy, Glance and FreshRSS share the same frontend network. Keep RSS-Bridge, RSSHub and Redis private.

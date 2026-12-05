@@ -4,6 +4,8 @@
 
 ### Added
 
+- Deployment and Resource Profiles v0.1 with profile label validation, compatibility and security guidance, and a workload qualification plan.
+
 - Ploos Deploy Adapter v0.1 with a pinned read-only preview, local artifact trust checks and deterministic review revalidation.
 - Fake and real CLI preview rehearsals. Production Awareness execution stays blocked by the upstream capability boundary.
 - First reference application integration for Ploos Awareness with pinned upstream artifacts, shared Edge ingress, profile export and isolated smoke tests.
